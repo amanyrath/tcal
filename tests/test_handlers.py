@@ -58,6 +58,10 @@ def test_events_handler_success(monkeypatch):
 
     assert inst.captured["status"] == 200
     assert inst.captured["headers"]["Content-Type"].startswith("application/json")
+    cache_control = inst.captured["headers"]["Cache-Control"]
+    ttl = module.CACHE_TTL_SECONDS
+    assert f"max-age={ttl}" in cache_control
+    assert f"s-maxage={ttl}" in cache_control
     body = json.loads(inst.wfile.getvalue().decode("utf-8"))
     assert "events" in body and "gyms" in body and body["partial"] is False
 

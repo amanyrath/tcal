@@ -8,6 +8,12 @@ interface UseEventsResult {
   retry: () => void;
 }
 
+/**
+ * Loads the shared events snapshot from the server once per mount (or retry).
+ * Gym/category/time filters run client-side in App and do not trigger refetch.
+ * Response reuse is via HTTP Cache-Control from /api/events (CDN + browser cache),
+ * not device-side payload storage.
+ */
 export function useEvents(days = 30): UseEventsResult {
   const [data, setData] = useState<EventsResponse | null>(null);
   const [loading, setLoading] = useState(true);

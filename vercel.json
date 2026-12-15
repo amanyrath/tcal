@@ -10,7 +10,7 @@
   "env": {
     "PYTHONPATH": ".",
     "DAYS_AHEAD": "30",
-    "CACHE_TTL_SECONDS": "3600",
+    "CACHE_TTL_SECONDS": "1200",
     "GYMS": "pacific-pipe,gwpower-co,ironworks,mission-cliffs"
   },
   "functions": {

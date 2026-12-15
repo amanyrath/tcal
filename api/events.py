@@ -16,7 +16,12 @@ logger = logging.getLogger(__name__)
 
 
 def _cache_control() -> str:
-    return f"public, s-maxage={CACHE_TTL_SECONDS}, stale-while-revalidate=86400"
+    # Shared snapshot: upstream refresh TTL (CACHE_TTL_SECONDS) and CDN/browser
+    # reuse the same window so many clients hit one cached JSON response.
+    return (
+        f"public, max-age={CACHE_TTL_SECONDS}, s-maxage={CACHE_TTL_SECONDS}, "
+        "stale-while-revalidate=86400"
+    )
 
 
 class handler(BaseHTTPRequestHandler):
