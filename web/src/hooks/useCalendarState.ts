@@ -85,9 +85,9 @@ export function useCalendarState(data: EventsResponse | null) {
         prev.hiddenGroups,
         prev.offGroups,
       );
-      const catalogGroupIds = new Set(gymScopedCatalog.map((group) => group.id));
-      const offGroups = prev.offGroups.filter((groupId) => catalogGroupIds.has(groupId));
-      return { ...prev, enabledTypes, offGroups };
+      // Keep offGroups for groups temporarily absent from the gym-scoped
+      // catalog so turning a gym back on restores the same group toggles.
+      return { ...prev, enabledTypes };
     });
   }, [data, gymScopedCatalog]);
 

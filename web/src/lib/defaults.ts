@@ -24,6 +24,14 @@ export function syncEnabledTypes(
   return syncEnabledTypesWithCatalog(current, catalog, DEFAULT_HIDDEN_GROUPS, []);
 }
 
+/**
+ * Keep the user's category checkbox choices when the gym-scoped catalog
+ * changes. Groups missing from the catalog (gym temporarily off) stay in
+ * state so re-adding that gym restores the same selection.
+ *
+ * Auto-enable all types only for groups the user has never configured.
+ * Once a group has an explicit list (even empty), only prune stale names.
+ */
 export function syncEnabledTypesWithCatalog(
   current: Record<string, string[]>,
   catalog: CategoryGroup[],
@@ -32,14 +40,15 @@ export function syncEnabledTypesWithCatalog(
 ): Record<string, string[]> {
   const hidden = new Set([...DEFAULT_HIDDEN_GROUPS, ...hiddenGroups]);
   const off = new Set(offGroups);
-  const next: Record<string, string[]> = {};
+  const next: Record<string, string[]> = { ...current };
 
   for (const group of catalog) {
     const catalogNames = group.types.map((type) => type.displayName);
     if (catalogNames.length === 0) continue;
 
     const visibleNames = new Set(catalogNames);
-    const existing = current[group.id] ?? [];
+    const configured = Object.prototype.hasOwnProperty.call(current, group.id);
+    const existing = configured ? (current[group.id] ?? []) : [];
     const pruned = existing.filter((name) => visibleNames.has(name));
     const skipAutoEnable = hidden.has(group.id) || off.has(group.id);
 
@@ -48,20 +57,12 @@ export function syncEnabledTypesWithCatalog(
       continue;
     }
 
-    if (pruned.length === 0) {
+    if (!configured) {
       next[group.id] = catalogNames;
       continue;
     }
 
-    const merged = [...pruned];
-    const known = new Set(pruned);
-    for (const name of catalogNames) {
-      if (!known.has(name)) {
-        merged.push(name);
-        known.add(name);
-      }
-    }
-    next[group.id] = merged;
+    next[group.id] = pruned;
   }
 
   return next;

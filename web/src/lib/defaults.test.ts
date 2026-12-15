@@ -46,12 +46,23 @@ describe("createDefaultState", () => {
 describe("syncEnabledTypesWithCatalog", () => {
   const catalog = sampleData.categoryGroups;
 
-  it("auto-enables newly visible types", () => {
+  it("preserves an explicit partial selection when the catalog gains types", () => {
     const next = syncEnabledTypesWithCatalog({ "yoga-classes": ["Vinyasa"] }, catalog, [], []);
-    expect(next["yoga-classes"]).toEqual(["Vinyasa", "Yoga for Climbers"]);
+    expect(next["yoga-classes"]).toEqual(["Vinyasa"]);
   });
 
-  it("prunes types that are no longer in the catalog", () => {
+  it("auto-enables all types only for groups the user has never configured", () => {
+    const next = syncEnabledTypesWithCatalog({}, catalog, [], []);
+    expect(next["yoga-classes"]).toEqual(["Yoga for Climbers", "Vinyasa"]);
+    expect(next["fitness-classes"]).toEqual(["HIIT Mixtapes"]);
+  });
+
+  it("keeps an explicit empty selection instead of re-enabling everything", () => {
+    const next = syncEnabledTypesWithCatalog({ "yoga-classes": [] }, catalog, [], []);
+    expect(next["yoga-classes"]).toEqual([]);
+  });
+
+  it("prunes types that are no longer in the catalog but keeps other groups", () => {
     const next = syncEnabledTypesWithCatalog(
       { "yoga-classes": ["Vinyasa", "Yoga for Climbers"], "fitness-classes": ["HIIT Mixtapes"] },
       [{ id: "yoga-classes", label: "Yoga Classes", types: [{ displayName: "Vinyasa", count: 1 }] }],
@@ -59,7 +70,21 @@ describe("syncEnabledTypesWithCatalog", () => {
       [],
     );
     expect(next["yoga-classes"]).toEqual(["Vinyasa"]);
-    expect(next["fitness-classes"]).toBeUndefined();
+    expect(next["fitness-classes"]).toEqual(["HIIT Mixtapes"]);
+  });
+
+  it("restores preserved selections when a group returns to the catalog", () => {
+    const afterGymRemoved = syncEnabledTypesWithCatalog(
+      { "yoga-classes": ["Vinyasa"], "fitness-classes": ["HIIT Mixtapes"] },
+      [{ id: "fitness-classes", label: "Fitness Classes", types: [{ displayName: "HIIT Mixtapes", count: 2 }] }],
+      [],
+      [],
+    );
+    expect(afterGymRemoved["yoga-classes"]).toEqual(["Vinyasa"]);
+
+    const afterGymReadded = syncEnabledTypesWithCatalog(afterGymRemoved, catalog, [], []);
+    expect(afterGymReadded["yoga-classes"]).toEqual(["Vinyasa"]);
+    expect(afterGymReadded["fitness-classes"]).toEqual(["HIIT Mixtapes"]);
   });
 
   it("does not auto-enable types for off groups", () => {
