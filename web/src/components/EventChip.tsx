@@ -8,7 +8,7 @@ interface EventChipProps {
   event: CalendarEvent;
   onClick: () => void;
   fullWidth?: boolean;
-  /** Mobile list: fixed ~1hr height for all chips (past and upcoming). */
+  /** Mobile list: fixed ~1hr height for non-past chips; larger past titles. */
   uniformHeight?: boolean;
   /** Ended events: compact gray card above the Pacific now-line. */
   past?: boolean;
@@ -39,13 +39,12 @@ export function EventChip({
       <button
         type="button"
         onClick={onClick}
-        className={`group relative text-left rounded px-2 hover:bg-gray-200 transition-colors overflow-hidden flex gap-1.5 bg-gray-100 ${
-          uniformHeight ? "py-1.5 items-center" : "py-0.5 items-baseline"
-        } ${fullWidth ? "w-full" : "w-fit max-w-full"}`}
+        className={`group relative text-left rounded px-2 py-0.5 hover:bg-gray-200 transition-colors overflow-hidden flex items-baseline gap-1.5 bg-gray-100 ${
+          fullWidth ? "w-full" : "w-fit max-w-full"
+        }`}
         style={{
           border: "none",
           borderLeft: `4px solid ${gymColor(event.gymKey)}`,
-          ...(uniformHeight ? { minHeight: chipMinHeight } : {}),
         }}
         aria-label={`Past event: ${event.title}`}
       >
