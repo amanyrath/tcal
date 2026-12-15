@@ -43,7 +43,13 @@ export function syncEnabledTypes(
   current: Record<string, string[]>,
   catalog: CategoryGroup[],
 ): Record<string, string[]> {
-  return syncEnabledTypesWithCatalog(current, catalog, DEFAULT_HIDDEN_GROUPS, []);
+  return syncEnabledTypesWithCatalog(current, catalog, DEFAULT_HIDDEN_GROUPS, []).enabledTypes;
+}
+
+export interface SyncEnabledTypesResult {
+  enabledTypes: Record<string, string[]>;
+  /** Display names the user left unchecked; survives gym toggles that drop them from the catalog. */
+  suppressedTypes: Record<string, string[]>;
 }
 
 /**
@@ -51,31 +57,61 @@ export function syncEnabledTypes(
  * changes. Groups missing from the catalog (gym temporarily off) stay in
  * state so re-adding that gym restores the same selection.
  *
- * Auto-enable all types only for groups the user has never configured.
- * Once a group has an explicit list (even empty), only prune stale names.
+ * Types that leave the catalog are not pruned from enabledTypes (so remaining
+ * gyms keep their events, and re-adding a gym restores its types). Brand-new
+ * catalog types are auto-enabled for on groups unless the user previously
+ * unchecked them (tracked via suppressedTypes + previousCatalog).
  */
 export function syncEnabledTypesWithCatalog(
   current: Record<string, string[]>,
   catalog: CategoryGroup[],
   hiddenGroups: string[],
   offGroups: string[],
-): Record<string, string[]> {
+  previousCatalog: CategoryGroup[] | null = null,
+  suppressedTypes: Record<string, string[]> = {},
+): SyncEnabledTypesResult {
   const hidden = new Set([...DEFAULT_HIDDEN_GROUPS, ...hiddenGroups]);
   const off = new Set(offGroups);
   const next: Record<string, string[]> = { ...current };
+  const suppressed: Record<string, Set<string>> = {};
+
+  for (const [groupId, names] of Object.entries(suppressedTypes)) {
+    suppressed[groupId] = new Set(names);
+  }
+
+  const previousByGroup = new Map<string, Set<string>>();
+  if (previousCatalog) {
+    for (const group of previousCatalog) {
+      previousByGroup.set(group.id, new Set(group.types.map((type) => type.displayName)));
+    }
+  }
 
   for (const group of catalog) {
     const catalogNames = group.types.map((type) => type.displayName);
     if (catalogNames.length === 0) continue;
 
-    const visibleNames = new Set(catalogNames);
     const configured = Object.prototype.hasOwnProperty.call(current, group.id);
     const existing = configured ? (current[group.id] ?? []) : [];
-    const pruned = existing.filter((name) => visibleNames.has(name));
+    const existingSet = new Set(existing);
     const skipAutoEnable = hidden.has(group.id) || off.has(group.id);
+    const groupSuppressed = suppressed[group.id] ?? new Set<string>();
+
+    let hadAllPrevious = false;
+    if (configured && previousCatalog && previousByGroup.has(group.id)) {
+      const prevNames = previousByGroup.get(group.id)!;
+      hadAllPrevious = [...prevNames].every((name) => existingSet.has(name));
+      for (const name of prevNames) {
+        if (!existingSet.has(name)) groupSuppressed.add(name);
+      }
+      for (const name of existing) {
+        groupSuppressed.delete(name);
+      }
+      if (groupSuppressed.size > 0) suppressed[group.id] = groupSuppressed;
+      else delete suppressed[group.id];
+    }
 
     if (skipAutoEnable) {
-      next[group.id] = pruned;
+      next[group.id] = existing;
       continue;
     }
 
@@ -84,10 +120,30 @@ export function syncEnabledTypesWithCatalog(
       continue;
     }
 
-    next[group.id] = pruned;
+    // Never prune types that left the catalog — keep them for restore / other gyms.
+    const merged = [...existing];
+    const known = new Set(existing);
+
+    // Auto-add newly appeared catalog types only when the prior selection was
+    // complete (all previously visible types enabled), and skip unchecked names.
+    if (previousCatalog && hadAllPrevious) {
+      for (const name of catalogNames) {
+        if (known.has(name)) continue;
+        if (groupSuppressed.has(name)) continue;
+        merged.push(name);
+        known.add(name);
+      }
+    }
+
+    next[group.id] = merged;
   }
 
-  return next;
+  const nextSuppressed: Record<string, string[]> = {};
+  for (const [groupId, names] of Object.entries(suppressed)) {
+    if (names.size > 0) nextSuppressed[groupId] = Array.from(names);
+  }
+
+  return { enabledTypes: next, suppressedTypes: nextSuppressed };
 }
 
 export function createDefaultState(data?: EventsResponse, catalog?: CategoryGroup[]): AppState {
