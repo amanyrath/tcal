@@ -64,7 +64,7 @@ export function CalendarToolbar({
         {updatedAt && (
           <span className="hidden sm:inline text-xs text-gray-400">Updated {updatedAt}</span>
         )}
-        <ExportMenu state={state} />
+        {import.meta.env.DEV ? <ExportMenu state={state} /> : null}
       </div>
     </header>
   );

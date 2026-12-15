@@ -14,7 +14,7 @@ import { NowLine } from "./NowLine";
 
 /** Fixed-width gutter for Google Day–style start-time labels in list layout. */
 const LIST_TIME_RAIL_CLASS =
-  "w-[3.25rem] shrink-0 text-right text-[10px] leading-tight text-gray-500 tabular-nums";
+  "w-[3.25rem] shrink-0 text-right text-xs leading-tight text-gray-500 tabular-nums";
 
 interface DayColumnProps {
   events: CalendarEvent[];
@@ -137,7 +137,7 @@ export function DayColumn({
   const renderListRow = (event: CalendarEvent, past = false) => (
     <li key={event.id} className="flex items-start gap-2">
       <span
-        className={`${LIST_TIME_RAIL_CLASS} ${past ? "pt-0.5" : "pt-1.5"}`}
+        className={`${LIST_TIME_RAIL_CLASS} ${past ? "pt-0.5" : "pt-1"}`}
         aria-hidden="true"
       >
         {formatClockTime(event.start)}
@@ -158,11 +158,11 @@ export function DayColumn({
   if (layout === "list") {
     return (
       <>
-        <ul className="space-y-1">
+        <ul className="space-y-0.5">
           {pastEvents.map((event) => renderListRow(event, true))}
         </ul>
         {showStandaloneNowLine ? listRailPad(<NowLine label={nowLabel} />) : null}
-        <ul className="space-y-1">
+        <ul className="space-y-0.5">
           {currentEvents.map((event) => renderListRow(event))}
           {visibleUpcoming.map((event) => renderListRow(event))}
         </ul>

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   HOUR_EVENT_HEIGHT,
+  MIN_EVENT_HEIGHT,
+  MOBILE_LIST_CHIP_HEIGHT,
   PIXELS_PER_MINUTE,
   eventDurationMinutes,
   eventHeightFromDuration,
@@ -36,5 +38,12 @@ describe("eventHeightFromDuration", () => {
     expect(
       eventHeightFromDuration("2026-07-08 12:00:00", "2026-07-08 13:00:00"),
     ).toBe(HOUR_EVENT_HEIGHT);
+  });
+});
+
+describe("MOBILE_LIST_CHIP_HEIGHT", () => {
+  it("is modestly under the full 1hr pixel height", () => {
+    expect(MOBILE_LIST_CHIP_HEIGHT).toBeLessThan(HOUR_EVENT_HEIGHT);
+    expect(MOBILE_LIST_CHIP_HEIGHT).toBeGreaterThanOrEqual(MIN_EVENT_HEIGHT);
   });
 });

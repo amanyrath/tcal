@@ -30,13 +30,13 @@ export function EventDetailPopover({ event, onClose }: EventDetailPopoverProps) 
       >
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
-            <h3 className="font-semibold text-gray-900">
+            <h3 className={`font-semibold ${titleUrl ? "" : "text-gray-900"}`}>
               {titleUrl ? (
                 <a
                   href={titleUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-600 underline underline-offset-2 hover:text-blue-800"
+                  className="text-[#0000EE] underline underline-offset-2 hover:text-[#0000CC] visited:text-[#0000EE]"
                 >
                   {event.title}
                 </a>

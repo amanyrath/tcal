@@ -1,7 +1,9 @@
 export const PIXELS_PER_MINUTE = 1.2;
 export const MIN_EVENT_HEIGHT = 40;
-/** Fixed chip height used for mobile list layout (~1 hour at PIXELS_PER_MINUTE). */
+/** Pixel height of a 60-minute class at PIXELS_PER_MINUTE. */
 export const HOUR_EVENT_HEIGHT = 60 * PIXELS_PER_MINUTE;
+/** Fixed chip height for mobile list layout (modestly under full 1hr pixel height). */
+export const MOBILE_LIST_CHIP_HEIGHT = 64;
 
 export function parseEventMinutes(value: string): number {
   const time = value.split(" ")[1];
