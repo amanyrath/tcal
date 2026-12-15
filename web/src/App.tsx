@@ -188,7 +188,7 @@ function App() {
                     onToggleSection={actions.toggleSection}
                     onSetTimeFilter={actions.setTimeFilter}
                     onToggleHideFull={actions.toggleHideFull}
-                    onResetCategoryFilters={actions.resetCategoryFilters}
+                    onResetFilters={actions.resetFilters}
                     onClose={actions.toggleFilterPanel}
                   />
                 </div>
