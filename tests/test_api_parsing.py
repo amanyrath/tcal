@@ -1,5 +1,6 @@
 from touchstonecal.api import (
     _extract_calendar_groups,
+    _load_nuxt_payload,
     _normalize_end_local,
     _normalize_event_type,
     _resolve_nuxt_payload,
@@ -18,6 +19,30 @@ def test_normalize_end_local_rounds_59_seconds():
     assert _normalize_end_local("2026-01-01 10:59:59") == "2026-01-01 11:00:00"
     # Non-:59 seconds are left untouched.
     assert _normalize_end_local("2026-01-01 10:30:00") == "2026-01-01 10:30:00"
+
+
+def test_load_nuxt_payload_matches_id_regardless_of_attribute_order(monkeypatch):
+    html = (
+        '<html><script type="application/json" data-nuxt-data="nuxt-app" '
+        'data-ssr="true" id="__NUXT_DATA__">[1,{"ok":true}]</script>'
+        '<script type="application/json" id="other">[9]</script></html>'
+    )
+    monkeypatch.setattr("touchstonecal.api._request", lambda *args, **kwargs: html)
+    assert _load_nuxt_payload(
+        "https://example.test/embed",
+        facility_id="facility",
+        referer="https://example.test",
+    ) == [1, {"ok": True}]
+
+
+def test_load_nuxt_payload_still_matches_legacy_tag(monkeypatch):
+    html = '<script type="application/json" id="__NUXT_DATA__">["legacy"]</script>'
+    monkeypatch.setattr("touchstonecal.api._request", lambda *args, **kwargs: html)
+    assert _load_nuxt_payload(
+        "https://example.test/embed",
+        facility_id="facility",
+        referer="https://example.test",
+    ) == ["legacy"]
 
 
 def test_resolve_nuxt_payload_follows_index_references():

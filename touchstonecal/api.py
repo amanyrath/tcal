@@ -25,8 +25,10 @@ RETRY_BACKOFF_SECONDS = 0.5
 
 GRAPHQL_URL = "https://portal.touchstoneclimbing.com/graphql-public"
 CLIENT_VERSION = "1.3.646"
+# Attribute order on this tag is not stable. Touchstone currently emits
+# data-nuxt-data and data-ssr before id="__NUXT_DATA__".
 NUXT_DATA_PATTERN = re.compile(
-    r'<script type="application/json" id="__NUXT_DATA__"[^>]*>(.*?)</script>',
+    r'<script\b[^>]*\bid="__NUXT_DATA__"[^>]*>(.*?)</script>',
     re.DOTALL,
 )
 
