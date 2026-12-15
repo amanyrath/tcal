@@ -429,6 +429,7 @@ function TimeFilterSection({
         <span>{formatHourLabel(TIME_SLIDER_MIN)}</span>
         <span>{formatHourLabel(TIME_SLIDER_MAX)}</span>
       </div>
+      <p className="text-[10px] text-gray-400">Applies to today only. Past classes stay visible, grayed out.</p>
     </div>
   );
 }

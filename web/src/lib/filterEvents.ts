@@ -1,6 +1,7 @@
 import type { CalendarEvent } from "../types/events";
 import type { AppState } from "../types/state";
 import { normalizeGroupId } from "./groupIds";
+import { isEventPast, pacificDateString } from "./pacificTime";
 import { eventMatchesTimeFilter } from "./timeFilter";
 
 function isFull(capacity: string | null): boolean {
@@ -9,10 +10,20 @@ function isFull(capacity: string | null): boolean {
   return lower.includes("full") || lower.includes("waitlist");
 }
 
-export function filterEvents(events: CalendarEvent[], state: AppState): CalendarEvent[] {
+/**
+ * Time-of-day slider only narrows *today* (Pacific).
+ * Earlier today stays in the list so DayColumn can gray/minimize it;
+ * other calendar days ignore the slider entirely.
+ */
+export function filterEvents(
+  events: CalendarEvent[],
+  state: AppState,
+  now: Date = new Date(),
+): CalendarEvent[] {
   const activeGyms = new Set(state.activeGyms);
   const hiddenGroups = new Set(state.hiddenGroups);
   const offGroups = new Set(state.offGroups);
+  const pacificToday = pacificDateString(now);
 
   return events.filter((event) => {
     if (!activeGyms.has(event.gymKey)) return false;
@@ -28,7 +39,12 @@ export function filterEvents(events: CalendarEvent[], state: AppState): Calendar
       if (!enabled.includes(event.displayName)) return false;
     }
 
-    if (!eventMatchesTimeFilter(event.start, state.timeFilter)) return false;
+    const eventDay = event.start.slice(0, 10);
+    if (eventDay === pacificToday) {
+      // Keep ended classes visible (gray/minimized in the UI).
+      if (isEventPast(event.end, now)) return true;
+      if (!eventMatchesTimeFilter(event.start, state.timeFilter)) return false;
+    }
 
     return true;
   });

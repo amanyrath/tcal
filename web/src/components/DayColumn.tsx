@@ -31,29 +31,11 @@ function partitionDayEvents(
   upcomingEvents: CalendarEvent[];
   isPacificToday: boolean;
 } {
-  if (!now || !dayKey) {
-    return {
-      pastEvents: [],
-      currentEvents: [],
-      upcomingEvents: events,
-      isPacificToday: false,
-    };
-  }
+  const pacificToday = now ? pacificDateString(now) : null;
+  const isPacificToday = Boolean(now && dayKey && dayKey === pacificToday);
 
-  const pacificToday = pacificDateString(now);
-  const isPacificToday = dayKey === pacificToday;
-  const isPacificPastDay = dayKey < pacificToday;
-
-  if (isPacificPastDay) {
-    return {
-      pastEvents: events,
-      currentEvents: [],
-      upcomingEvents: [],
-      isPacificToday: false,
-    };
-  }
-
-  if (!isPacificToday) {
+  // Now-line / minimize only applies to Pacific today. Other days keep full cards.
+  if (!isPacificToday || !now) {
     return {
       pastEvents: [],
       currentEvents: [],
@@ -76,7 +58,7 @@ function partitionDayEvents(
     }
   }
 
-  return { pastEvents, currentEvents, upcomingEvents, isPacificToday };
+  return { pastEvents, currentEvents, upcomingEvents, isPacificToday: true };
 }
 
 export function DayColumn({
@@ -104,13 +86,11 @@ export function DayColumn({
 
   const nowLabel = now ? formatPacificClock(now) : "";
   const hasCurrent = currentEvents.length > 0;
-  // Standalone line only when nothing is in progress (gap between past and upcoming).
   const showStandaloneNowLine =
     isPacificToday && !hasCurrent && (pastEvents.length > 0 || upcomingEvents.length > 0);
 
   const fullUpcoming = [...currentEvents, ...upcomingEvents];
   const hasOverflow = upcomingEvents.length + currentEvents.length > MAX_VISIBLE_EVENTS;
-  // Keep current events visible; overflow only trims later upcoming cards.
   const visibleUpcoming = expanded
     ? upcomingEvents
     : upcomingEvents.slice(0, Math.max(0, MAX_VISIBLE_EVENTS - currentEvents.length));
