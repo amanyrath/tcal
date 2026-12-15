@@ -18,6 +18,8 @@ function formatTimeRange(start: string, end: string): string {
 }
 
 export function EventDetailPopover({ event, onClose }: EventDetailPopoverProps) {
+  const titleUrl = event.infoUrl || event.sourceUrl || null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30" onClick={onClose}>
       <div
@@ -28,7 +30,20 @@ export function EventDetailPopover({ event, onClose }: EventDetailPopoverProps) 
       >
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
-            <h3 className="font-semibold text-gray-900">{event.title}</h3>
+            <h3 className="font-semibold text-gray-900">
+              {titleUrl ? (
+                <a
+                  href={titleUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-gray-900 underline decoration-gray-300 underline-offset-2 hover:decoration-gray-600"
+                >
+                  {event.title}
+                </a>
+              ) : (
+                event.title
+              )}
+            </h3>
             <p className="text-sm text-gray-500">{event.gymName}</p>
           </div>
           <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600">
@@ -59,14 +74,6 @@ export function EventDetailPopover({ event, onClose }: EventDetailPopoverProps) 
             </div>
           )}
         </dl>
-        <a
-          href={event.infoUrl ?? event.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-block text-sm text-blue-600 hover:underline"
-        >
-          {event.infoUrl ? "Information and Dates" : "View on Touchstone"}
-        </a>
       </div>
     </div>
   );
