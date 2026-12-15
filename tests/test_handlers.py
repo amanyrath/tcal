@@ -60,10 +60,37 @@ def test_events_handler_success(monkeypatch):
     assert inst.captured["headers"]["Content-Type"].startswith("application/json")
     cache_control = inst.captured["headers"]["Cache-Control"]
     ttl = module.CACHE_TTL_SECONDS
-    assert f"max-age={ttl}" in cache_control
+    assert "max-age=0" in cache_control
+    assert "must-revalidate" in cache_control
     assert f"s-maxage={ttl}" in cache_control
+    assert "ETag" in inst.captured["headers"]
+    assert inst.captured["headers"]["ETag"].startswith('"')
     body = json.loads(inst.wfile.getvalue().decode("utf-8"))
     assert "events" in body and "gyms" in body and body["partial"] is False
+
+
+def test_events_handler_returns_304_when_etag_matches(monkeypatch):
+    module = _load_module("events.py")
+    monkeypatch.setattr(module, "get_cached_events", lambda **kwargs: ([], 123.0))
+    monkeypatch.setattr(module, "get_last_errors", lambda: {})
+
+    first = _make_handler(module.handler, "/api/events?days=30")
+    first.do_GET()
+    assert first.captured["status"] == 200
+    etag = first.captured["headers"]["ETag"]
+    assert first.wfile.getvalue()
+
+    second = _make_handler(
+        module.handler,
+        "/api/events?days=30",
+        headers={"If-None-Match": etag},
+    )
+    second.do_GET()
+
+    assert second.captured["status"] == 304
+    assert second.captured["headers"]["ETag"] == etag
+    assert "must-revalidate" in second.captured["headers"]["Cache-Control"]
+    assert second.wfile.getvalue() == b""
 
 
 def test_events_handler_returns_502_on_failure(monkeypatch):
