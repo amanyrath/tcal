@@ -119,7 +119,7 @@ Optional Vercel env vars:
 | Variable | Default | Notes |
 |----------|---------|-------|
 | `DAYS_AHEAD` | `30` | Use `90` on Pro (needs 60s timeout). Clamped to 1-90. |
-| `CACHE_TTL_SECONDS` | `1200` (20 min) on Vercel | Server/edge snapshot TTL; JSON uses the same value in `Cache-Control` |
+| `CACHE_TTL_SECONDS` | `1200` (20 min) on Vercel | Upstream snapshot TTL and edge `s-maxage`. `/api/events` also sends `ETag` with browser `max-age=0, must-revalidate` so each open revalidates (304 when unchanged). |
 | `GYMS` | _(unset)_ | Comma-separated gym keys to fetch/serve. Unset = all 17. Fewer gyms = faster fetch, smaller payload/cache. |
 | `ALLOWED_HOSTS` | _(unset)_ | Comma-separated host allowlist for generated URLs. Unset trusts the request host. |
 | `REDIS_URL` / `KV_URL` | _(unset)_ | Optional shared cache across instances (needs the `redis` package). Unset = in-memory only. |
