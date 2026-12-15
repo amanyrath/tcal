@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { formatWeekLabel, formatDayNavLabel } from "../lib/dates";
+import { formatDayNavLabel } from "../lib/dates";
 
 interface MobileToolbarProps {
-  weekStart: string;
   selectedDay: string;
   onPrevDay: () => void;
   onNextDay: () => void;
@@ -12,7 +11,6 @@ interface MobileToolbarProps {
 }
 
 export function MobileToolbar({
-  weekStart,
   selectedDay,
   onPrevDay,
   onNextDay,
@@ -20,17 +18,11 @@ export function MobileToolbar({
   onNextWeek,
   onToday,
 }: MobileToolbarProps) {
-  const weekLabel = formatWeekLabel(weekStart);
   const dayLabel = formatDayNavLabel(selectedDay);
 
   return (
     <div className="bg-white border-b border-gray-200 shrink-0">
-      {/* Row 1: week range */}
-      <div className="flex items-center px-4 py-2 border-b border-gray-100">
-        <span className="text-sm font-semibold text-gray-800">{weekLabel}</span>
-      </div>
-
-      {/* Row 2: navigation */}
+      {/* Day / week navigation */}
       <div className="flex items-center px-3 py-2 gap-1.5">
         {/* Large prev week */}
         <NavButton onClick={onPrevWeek} aria-label="Previous week" size="lg">

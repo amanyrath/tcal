@@ -121,7 +121,6 @@ function App() {
         </div>
 
         <MobileToolbar
-          weekStart={state.weekStart}
           selectedDay={selectedDay}
           onPrevDay={handlePrevDay}
           onNextDay={handleNextDay}
