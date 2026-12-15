@@ -66,10 +66,14 @@ export function FilterPanel({
 
   return (
     <aside className="flex flex-col h-full bg-white border-r border-gray-200 overflow-hidden">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100">
+      <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-gray-100 min-h-11">
         <h2 className="text-sm font-semibold text-gray-800">Filters</h2>
         {onClose && (
-          <button type="button" onClick={onClose} className="md:hidden text-gray-500 text-sm">
+          <button
+            type="button"
+            onClick={onClose}
+            className="md:hidden -mr-1 px-2 py-1.5 text-gray-500 text-sm min-h-9 min-w-9"
+          >
             Close
           </button>
         )}
@@ -135,6 +139,13 @@ export function FilterPanel({
           onToggle={() => onToggleSection("categories")}
         >
           <div className="space-y-3">
+            <button
+              type="button"
+              className="text-xs text-gray-500 hover:text-gray-700 hover:underline px-1 py-1.5 -mt-1 self-start"
+              onClick={onResetCategoryFilters}
+            >
+              Reset filters
+            </button>
             {visibleGroups.length === 0 ? (
               <p className="text-gray-400 px-1">No categories available</p>
             ) : (
@@ -153,13 +164,6 @@ export function FilterPanel({
               );
             })
             )}
-            <button
-              type="button"
-              className="text-xs text-gray-500 hover:text-gray-700 hover:underline px-1"
-              onClick={onResetCategoryFilters}
-            >
-              Reset filters
-            </button>
           </div>
         </Section>
 
@@ -438,7 +442,6 @@ function TimeFilterSection({
         <span>{formatHourLabel(TIME_SLIDER_MIN)}</span>
         <span>{formatHourLabel(TIME_SLIDER_MAX)}</span>
       </div>
-      <p className="text-[10px] text-gray-400">Applies to today only. Past classes stay visible, grayed out.</p>
     </div>
   );
 }
