@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   TIME_SLIDER_MAX,
   TIME_SLIDER_MIN,
+  closerTimeEndpoint,
   eventMatchesTimeFilter,
   formatHourLabel,
+  hourFromTrackRatio,
   migrateTimeFilter,
 } from "./timeFilter";
 
@@ -53,5 +55,21 @@ describe("timeFilter", () => {
     expect(eventMatchesTimeFilter("2026-12-15 09:00:00", range)).toBe(true);
     expect(eventMatchesTimeFilter("2026-12-15 17:00:00", range)).toBe(true);
     expect(eventMatchesTimeFilter("2026-12-15 18:00:00", range)).toBe(false);
+  });
+
+  it("snaps track clicks to the nearest hour step", () => {
+    expect(hourFromTrackRatio(0)).toBe(TIME_SLIDER_MIN);
+    expect(hourFromTrackRatio(1)).toBe(TIME_SLIDER_MAX);
+    // Midway between 5am and 11pm is ~2pm; nearest hour.
+    expect(hourFromTrackRatio(0.5)).toBe(14);
+    expect(hourFromTrackRatio(0.5 + 0.01)).toBe(14);
+  });
+
+  it("picks the closer start/end endpoint (ties prefer start)", () => {
+    expect(closerTimeEndpoint(7, 5, 23)).toBe("start");
+    expect(closerTimeEndpoint(20, 5, 23)).toBe("end");
+    expect(closerTimeEndpoint(14, 5, 23)).toBe("start");
+    expect(closerTimeEndpoint(10, 9, 17)).toBe("start");
+    expect(closerTimeEndpoint(16, 9, 17)).toBe("end");
   });
 });

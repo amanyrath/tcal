@@ -1,0 +1,17 @@
+---
+description: Run pluto spin-weave before push or production deploy
+alwaysApply: true
+---
+
+# Pluto spin-weave before push
+
+Before `git push` or `vercel --prod` (or any production publish):
+
+1. Ensure the working tree is clean (commit or stash first).
+2. Run `/pluto-spin-weave` (or `/pluto-spin` then `/pluto-weave`) against `origin/main`.
+3. Get explicit user confirmation on the thread plan before rewriting history.
+4. Only push after spin-weave completes and QA passes.
+
+Do not push raw Pluto fibers or `pluto: conversation` commits when they can still be spun first.
+
+If HEAD is already synced with `origin/main` and history was pushed without spinning, do not force-push a rewrite unless the user explicitly asks.

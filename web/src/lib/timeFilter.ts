@@ -2,6 +2,7 @@ import type { TimeFilter } from "../types/state";
 
 export const TIME_SLIDER_MIN = 5; // 5 am
 export const TIME_SLIDER_MAX = 23; // 11 pm
+export const TIME_SLIDER_STEP = 1;
 
 export function formatHourLabel(hour: number): string {
   if (hour === 0) return "12 am";
@@ -65,6 +66,26 @@ export function timeFilterHours(timeFilter: TimeFilter): { startHour: number; en
     startHour: parseHourValue(migrated.customStart, TIME_SLIDER_MIN),
     endHour: parseHourValue(migrated.customEnd, TIME_SLIDER_MAX),
   };
+}
+
+/** Map a 0–1 track position to a slider hour, snapped to step. */
+export function hourFromTrackRatio(
+  ratio: number,
+  step = TIME_SLIDER_STEP,
+): number {
+  const span = TIME_SLIDER_MAX - TIME_SLIDER_MIN;
+  const raw = TIME_SLIDER_MIN + Math.min(1, Math.max(0, ratio)) * span;
+  const snapped = Math.round(raw / step) * step;
+  return Math.min(TIME_SLIDER_MAX, Math.max(TIME_SLIDER_MIN, snapped));
+}
+
+/** Prefer the endpoint closer to `hour` (ties go to start). */
+export function closerTimeEndpoint(
+  hour: number,
+  startHour: number,
+  endHour: number,
+): "start" | "end" {
+  return Math.abs(hour - startHour) <= Math.abs(hour - endHour) ? "start" : "end";
 }
 
 /** Inclusive start/end hours on the 5am–11pm slider. Full span means no filter. */

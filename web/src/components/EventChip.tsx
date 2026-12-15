@@ -35,6 +35,37 @@ export function EventChip({
   const showDetails = !past && (fullWidth || chipMinHeight >= 56);
 
   if (past) {
+    const timeRange = formatTimeRange(event.start, event.end);
+    // Desktop: time, title, instructor all left. Mobile list: title+instructor left, time right.
+    if (!uniformHeight) {
+      return (
+        <button
+          type="button"
+          onClick={onClick}
+          className={`group relative text-left rounded px-2 py-0.5 md:hover:bg-gray-200 md:transition-colors overflow-hidden flex flex-col gap-px bg-gray-100 ${
+            fullWidth ? "w-full" : "w-fit max-w-full"
+          }`}
+          style={{
+            border: "none",
+            borderLeft: `4px solid ${gymColor(event.gymKey)}`,
+          }}
+          aria-label={`Past event: ${event.title}`}
+        >
+          <span className="block text-[9px] italic leading-tight text-gray-600 tabular-nums">
+            {timeRange}
+          </span>
+          <span className="block text-[10px] font-semibold leading-tight line-clamp-1 text-gray-800">
+            {event.title}
+          </span>
+          {event.instructor ? (
+            <span className="block text-[9px] leading-tight line-clamp-1 text-gray-600">
+              {event.instructor}
+            </span>
+          ) : null}
+        </button>
+      );
+    }
+
     return (
       <button
         type="button"
@@ -49,29 +80,17 @@ export function EventChip({
         aria-label={`Past event: ${event.title}`}
       >
         <span className="min-w-0 flex-1">
-          <span
-            className={`block font-semibold leading-tight line-clamp-1 text-gray-800 ${
-              uniformHeight ? "text-xs" : "text-[10px]"
-            }`}
-          >
+          <span className="block text-xs font-semibold leading-tight line-clamp-1 text-gray-800">
             {event.title}
           </span>
           {event.instructor ? (
-            <span
-              className={`block leading-tight line-clamp-1 text-gray-600 ${
-                uniformHeight ? "text-[10px]" : "text-[9px]"
-              }`}
-            >
+            <span className="block text-[10px] leading-tight line-clamp-1 text-gray-600">
               {event.instructor}
             </span>
           ) : null}
         </span>
-        <span
-          className={`shrink-0 text-right italic leading-tight text-gray-600 tabular-nums ${
-            uniformHeight ? "text-xs" : "text-[9px]"
-          }`}
-        >
-          {formatTimeRange(event.start, event.end)}
+        <span className="shrink-0 text-right text-xs italic leading-tight text-gray-600 tabular-nums">
+          {timeRange}
         </span>
       </button>
     );

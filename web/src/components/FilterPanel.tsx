@@ -7,7 +7,9 @@ import { gymsGroupedByRegion } from "../lib/gyms";
 import {
   TIME_SLIDER_MAX,
   TIME_SLIDER_MIN,
+  closerTimeEndpoint,
   formatHourLabel,
+  hourFromTrackRatio,
   hourToHHMM,
   timeFilterHours,
 } from "../lib/timeFilter";
@@ -378,6 +380,7 @@ function TimeFilterSection({
   timeFilter: TimeFilter;
   onSetTimeFilter: (patch: Partial<TimeFilter>) => void;
 }) {
+  const trackRef = useRef<HTMLDivElement>(null);
   const { startHour, endHour } = timeFilterHours(timeFilter);
   const span = TIME_SLIDER_MAX - TIME_SLIDER_MIN;
   const startPct = ((startHour - TIME_SLIDER_MIN) / span) * 100;
@@ -401,6 +404,20 @@ function TimeFilterSection({
     });
   };
 
+  /** Track click: snap to step and move the nearer start/end thumb. */
+  const applyTrackPointer = (clientX: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const hour = hourFromTrackRatio((clientX - rect.left) / rect.width);
+    if (closerTimeEndpoint(hour, startHour, endHour) === "start") {
+      setStart(hour);
+    } else {
+      setEnd(hour);
+    }
+  };
+
   return (
     <div className="px-1 py-1 space-y-2">
       <div className="flex items-baseline justify-between gap-2">
@@ -412,7 +429,16 @@ function TimeFilterSection({
         ) : null}
       </div>
 
-      <div className="relative h-7">
+      <div
+        ref={trackRef}
+        className="relative h-7 cursor-pointer"
+        onPointerDown={(e) => {
+          // Thumbs keep pointer-events; only handle bare track clicks.
+          if ((e.target as HTMLElement).closest("input")) return;
+          e.preventDefault();
+          applyTrackPointer(e.clientX);
+        }}
+      >
         <div className="absolute left-0 right-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gray-200" />
         <div
           className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gray-700"
