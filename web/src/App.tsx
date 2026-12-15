@@ -37,6 +37,13 @@ function App() {
     [data, state],
   );
 
+  // Mobile always shows full/waitlist classes; desktop respects hideFull toggle.
+  const mobileFilteredEvents = useMemo(
+    () =>
+      data ? filterEvents(data.events, { ...state, hideFull: false }) : [],
+    [data, state],
+  );
+
   const updatedAt = data?.updatedAt
     ? new Date(data.updatedAt).toLocaleString("en-US", {
         month: "short",
@@ -134,7 +141,7 @@ function App() {
             <LoadingSkeleton />
           ) : (
             <CalendarView
-              events={filteredEvents}
+              events={mobileFilteredEvents}
               weekStart={state.weekStart}
               hasActiveGyms={state.activeGyms.length > 0}
               selectedDay={selectedDay}
