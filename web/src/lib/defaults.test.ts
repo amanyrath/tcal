@@ -62,7 +62,7 @@ describe("categoryFilterDefaults", () => {
 
   it("does not touch unrelated app state fields when spread", () => {
     const base = createDefaultState(sampleData);
-    const next = {
+    const dirty = {
       ...base,
       hideFull: true,
       timeFilter: { ...defaultTimeFilter(), customStart: "08:00", customEnd: "12:00" },
@@ -70,6 +70,9 @@ describe("categoryFilterDefaults", () => {
       enabledTypes: { "yoga-classes": ["Vinyasa"] },
       hiddenGroups: ["gym-events"],
       offGroups: ["fitness-classes"],
+    };
+    const next = {
+      ...dirty,
       ...categoryFilterDefaults(sampleData.categoryGroups),
     };
 
