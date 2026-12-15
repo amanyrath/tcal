@@ -12,6 +12,7 @@ import {
   hourFromTrackRatio,
   hourToHHMM,
   timeFilterHours,
+  timeSliderTickHours,
 } from "../lib/timeFilter";
 
 interface FilterPanelProps {
@@ -385,6 +386,7 @@ function TimeFilterSection({
   const span = TIME_SLIDER_MAX - TIME_SLIDER_MIN;
   const startPct = ((startHour - TIME_SLIDER_MIN) / span) * 100;
   const endPct = ((endHour - TIME_SLIDER_MIN) / span) * 100;
+  const ticks = timeSliderTickHours();
 
   const setStart = (hour: number) => {
     const next = Math.min(hour, endHour - 1);
@@ -444,6 +446,17 @@ function TimeFilterSection({
           className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gray-700"
           style={{ left: `${startPct}%`, right: `${100 - endPct}%` }}
         />
+        {ticks.map((hour) => {
+          const pct = ((hour - TIME_SLIDER_MIN) / span) * 100;
+          return (
+            <div
+              key={hour}
+              className="pointer-events-none absolute top-1/2 w-px h-2.5 -translate-y-1/2 bg-gray-300"
+              style={{ left: `${pct}%` }}
+              aria-hidden="true"
+            />
+          );
+        })}
         <input
           type="range"
           min={TIME_SLIDER_MIN}
@@ -468,9 +481,25 @@ function TimeFilterSection({
         />
       </div>
 
-      <div className="flex justify-between text-[10px] text-gray-400">
-        <span>{formatHourLabel(TIME_SLIDER_MIN)}</span>
-        <span>{formatHourLabel(TIME_SLIDER_MAX)}</span>
+      <div className="relative h-3 text-[10px] text-gray-400">
+        {ticks.map((hour) => {
+          const pct = ((hour - TIME_SLIDER_MIN) / span) * 100;
+          const align =
+            hour === TIME_SLIDER_MIN
+              ? "translate-x-0"
+              : hour === TIME_SLIDER_MAX
+                ? "-translate-x-full"
+                : "-translate-x-1/2";
+          return (
+            <span
+              key={hour}
+              className={`absolute top-0 whitespace-nowrap ${align}`}
+              style={{ left: `${pct}%` }}
+            >
+              {formatHourLabel(hour)}
+            </span>
+          );
+        })}
       </div>
     </div>
   );

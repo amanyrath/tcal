@@ -33,11 +33,7 @@ NUXT_DATA_PATTERN = re.compile(
 )
 
 CALENDAR_QUERY = """
-query StorefrontCalendarQuery(
-  $input: CalendarFilter
-  $language: Language!
-  $bookingPeriodFilter: BookingPeriodFilter!
-) {
+query StorefrontCalendarQuery($input: CalendarFilter, $language: Language!) {
   calendar(input: $input) {
     courseId
     sessionGraphId
@@ -54,13 +50,25 @@ query StorefrontCalendarQuery(
     buttonText
     planId
     shortSummary(language: $language)
-    bookingPeriod(filter: $bookingPeriodFilter) {
-      status
-      opensAt
-    }
   }
 }
 """.strip()
+
+# Yoga/fitness sessions open for booking this far before class start (local).
+BOOKING_OPENS_HOURS_BEFORE = 24
+BOOKING_CATEGORY_GROUPS = frozenset({"yoga-classes", "fitness-classes"})
+
+
+def uses_standard_booking_window(category_group: str | None) -> bool:
+    """True for yoga and fitness; other categories (camps, intros, etc.) differ."""
+    return bool(category_group) and category_group in BOOKING_CATEGORY_GROUPS
+
+
+def booking_opens_at_local(start_local: str) -> str:
+    """Return ``YYYY-MM-DD HH:MM:SS`` booking-open time (start minus 24h)."""
+    start = datetime.strptime(start_local, "%Y-%m-%d %H:%M:%S")
+    opens = start - timedelta(hours=BOOKING_OPENS_HOURS_BEFORE)
+    return opens.strftime("%Y-%m-%d %H:%M:%S")
 
 PLAN_SLUG_QUERY = """
 query PlanSlugQuery($planId: ID!) {
@@ -284,8 +292,6 @@ def fetch_calendar_chunk(
                 "endDate": end_date.isoformat(),
             },
             "language": "ENGLISH",
-            # Empty filter returns the session's booking window (opensAt / status).
-            "bookingPeriodFilter": {},
         },
     }
     raw = _request(
@@ -404,17 +410,18 @@ def fetch_gym_events(
 
         storefront_slug = plan_group.get(plan_id) if plan_id else None
         category_group = storefront_slug
-        booking_period = item.get("bookingPeriod") or {}
-        booking_opens_at = booking_period.get("opensAt") or None
-        booking_status = booking_period.get("status") or None
-        if booking_opens_at:
+        start_local = item["startLocal"]
+        # Yoga/fitness only — derived locally to avoid GraphQL bookingPeriod + cache bust.
+        booking_opens_at = None
+        if uses_standard_booking_window(category_group):
+            booking_opens_at = booking_opens_at_local(start_local)
             description_parts.append(f"Booking opens: {booking_opens_at}")
 
         events.append(
             CalendarEvent(
                 uid=f"touchstone-{uid}@touchstonecal.local",
                 title=item.get("publicTitle") or "Touchstone Class",
-                start_local=item["startLocal"],
+                start_local=start_local,
                 end_local=_normalize_end_local(item["endLocal"]),
                 description="\n".join(part for part in description_parts if part),
                 capacity=item.get("capacityText"),
@@ -436,7 +443,7 @@ def fetch_gym_events(
                 text_color=item.get("textColor"),
                 category_group=category_group,
                 booking_opens_at=booking_opens_at,
-                booking_status=booking_status,
+                booking_status=None,
             )
         )
 

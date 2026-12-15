@@ -156,8 +156,9 @@ export function ExportMenu({ state }: ExportMenuProps) {
 
             <div className="overflow-y-auto px-4 py-3">
               <p className="text-xs text-gray-500 mb-3">
-                Feeds use your current gym and category filters. Google refreshes subscribed
-                calendars from the live cache periodically.
+                Feeds use your current gym and category filters (not the time-of-day slider).
+                New or updated calendars may take a few minutes to load; refresh your calendar
+                app to verify the update.
               </p>
 
               {activeGyms.length > 0 && (

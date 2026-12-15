@@ -74,6 +74,15 @@ describe("buildExportUrl", () => {
     };
     expect(bundle.h).toEqual(["yoga-classes"]);
   });
+
+  it("ignores the time-of-day slider", () => {
+    const state = createDefaultState(sampleData);
+    state.activeGyms = ["pacific-pipe"];
+    const baseline = buildExportUrl(state, "https://example.com");
+    state.timeFilter = { preset: "custom", customStart: "09:00", customEnd: "12:00" };
+    expect(buildExportUrl(state, "https://example.com")).toBe(baseline);
+    expect(baseline).not.toMatch(/09:00|12:00|time/i);
+  });
 });
 
 describe("buildGymExportUrl", () => {

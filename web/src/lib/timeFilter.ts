@@ -3,6 +3,21 @@ import type { TimeFilter } from "../types/state";
 export const TIME_SLIDER_MIN = 5; // 5 am
 export const TIME_SLIDER_MAX = 23; // 11 pm
 export const TIME_SLIDER_STEP = 1;
+export const TIME_SLIDER_TICK_HOURS = 3;
+
+/** Hour marks under the slider, every 3h from min through max (includes endpoints). */
+export function timeSliderTickHours(
+  min = TIME_SLIDER_MIN,
+  max = TIME_SLIDER_MAX,
+  every = TIME_SLIDER_TICK_HOURS,
+): number[] {
+  const ticks: number[] = [];
+  for (let hour = min; hour <= max; hour += every) {
+    ticks.push(hour);
+  }
+  if (ticks[ticks.length - 1] !== max) ticks.push(max);
+  return ticks;
+}
 
 export function formatHourLabel(hour: number): string {
   if (hour === 0) return "12 am";
@@ -79,13 +94,13 @@ export function hourFromTrackRatio(
   return Math.min(TIME_SLIDER_MAX, Math.max(TIME_SLIDER_MIN, snapped));
 }
 
-/** Prefer the endpoint closer to `hour` (ties go to start). */
+/** Prefer the endpoint closer to `hour` (ties go to end). */
 export function closerTimeEndpoint(
   hour: number,
   startHour: number,
   endHour: number,
 ): "start" | "end" {
-  return Math.abs(hour - startHour) <= Math.abs(hour - endHour) ? "start" : "end";
+  return Math.abs(hour - endHour) <= Math.abs(hour - startHour) ? "end" : "start";
 }
 
 /** Inclusive start/end hours on the 5am–11pm slider. Full span means no filter. */

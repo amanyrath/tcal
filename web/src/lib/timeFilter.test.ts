@@ -7,6 +7,7 @@ import {
   formatHourLabel,
   hourFromTrackRatio,
   migrateTimeFilter,
+  timeSliderTickHours,
 } from "./timeFilter";
 
 describe("timeFilter", () => {
@@ -14,6 +15,10 @@ describe("timeFilter", () => {
     expect(formatHourLabel(5)).toBe("5 am");
     expect(formatHourLabel(12)).toBe("12 pm");
     expect(formatHourLabel(23)).toBe("11 pm");
+  });
+
+  it("lists tick hours every 3 hours including endpoints", () => {
+    expect(timeSliderTickHours()).toEqual([5, 8, 11, 14, 17, 20, 23]);
   });
 
   it("migrates legacy presets into the slider range", () => {
@@ -65,11 +70,12 @@ describe("timeFilter", () => {
     expect(hourFromTrackRatio(0.5 + 0.01)).toBe(14);
   });
 
-  it("picks the closer start/end endpoint (ties prefer start)", () => {
+  it("picks the closer start/end endpoint (ties prefer end)", () => {
     expect(closerTimeEndpoint(7, 5, 23)).toBe("start");
     expect(closerTimeEndpoint(20, 5, 23)).toBe("end");
-    expect(closerTimeEndpoint(14, 5, 23)).toBe("start");
+    expect(closerTimeEndpoint(14, 5, 23)).toBe("end");
     expect(closerTimeEndpoint(10, 9, 17)).toBe("start");
     expect(closerTimeEndpoint(16, 9, 17)).toBe("end");
+    expect(closerTimeEndpoint(13, 9, 17)).toBe("end");
   });
 });

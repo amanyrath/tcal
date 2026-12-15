@@ -202,7 +202,9 @@ export function CalendarView({ events, weekStart, hasActiveGyms, selectedDay }: 
         </div>
       </div>
 
-      {selected && <EventDetailPopover event={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <EventDetailPopover event={selected} now={now} onClose={() => setSelected(null)} />
+      )}
     </div>
   );
 }

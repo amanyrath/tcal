@@ -1,8 +1,14 @@
 import type { CalendarEvent } from "../types/events";
+import {
+  bookingOpensAtFromStart,
+  bookingPhase,
+  usesStandardBookingWindow,
+} from "../lib/booking";
 
 interface EventDetailPopoverProps {
   event: CalendarEvent;
   onClose: () => void;
+  now?: Date;
 }
 
 function formatClock(value: string): string {
@@ -32,8 +38,13 @@ function formatBookingOpens(value: string): string {
   return `${monthLabel} ${day}, ${hour12}:${minutes} ${suffix}`;
 }
 
-export function EventDetailPopover({ event, onClose }: EventDetailPopoverProps) {
+export function EventDetailPopover({ event, onClose, now = new Date() }: EventDetailPopoverProps) {
   const titleUrl = event.infoUrl || event.sourceUrl || null;
+  // Yoga/fitness only — derive locally so cache does not need a refetch.
+  const applies = usesStandardBookingWindow(event.categoryGroup);
+  const bookingOpensAt = applies ? bookingOpensAtFromStart(event.start) : null;
+  const phase = applies ? bookingPhase(event.start, now) : null;
+  const showBookingOpens = applies && phase === "before" && bookingOpensAt != null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30" onClick={onClose}>
@@ -66,6 +77,12 @@ export function EventDetailPopover({ event, onClose }: EventDetailPopoverProps) 
           </button>
         </div>
         <dl className="space-y-2 text-sm">
+          {showBookingOpens ? (
+            <div>
+              <dt className="text-gray-500">Booking</dt>
+              <dd>Booking opens {formatBookingOpens(bookingOpensAt)}</dd>
+            </div>
+          ) : null}
           <div>
             <dt className="text-gray-500">Time</dt>
             <dd>{formatTimeRange(event.start, event.end)}</dd>
@@ -82,12 +99,6 @@ export function EventDetailPopover({ event, onClose }: EventDetailPopoverProps) 
               <dd>{event.capacity}</dd>
             </div>
           )}
-          {event.bookingOpensAt ? (
-            <div>
-              <dt className="text-gray-500">Booking</dt>
-              <dd>Booking opens {formatBookingOpens(event.bookingOpensAt)}</dd>
-            </div>
-          ) : null}
           {event.description && (
             <div>
               <dt className="text-gray-500">Description</dt>

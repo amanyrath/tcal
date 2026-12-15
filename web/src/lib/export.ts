@@ -42,6 +42,7 @@ function buildIcsUrl(baseUrl: string, params: URLSearchParams): string {
   return `${baseUrl}/calendar.ics${query ? `?${query}` : ""}`;
 }
 
+/** Gym + category filters only — time-of-day slider is UI-only and never exported. */
 function buildExportParams(
   state: AppState,
   options: { gymKey?: string; noGymPrefix?: boolean } = {},
