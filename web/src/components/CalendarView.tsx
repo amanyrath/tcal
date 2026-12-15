@@ -1,5 +1,6 @@
 import { useMemo, useRef, useEffect, useState, useCallback } from "react";
 import type { CalendarEvent } from "../types/events";
+import { usePacificNow } from "../hooks/usePacificNow";
 import { formatDayHeader, getDayColumnStyle } from "../lib/calendarDay";
 import { localDateString, isPastDay, isToday } from "../lib/dates";
 import { DayColumn } from "./DayColumn";
@@ -17,6 +18,7 @@ function localDateKey(date: Date): string {
 }
 
 export function CalendarView({ events, weekStart, hasActiveGyms, selectedDay }: CalendarViewProps) {
+  const now = usePacificNow();
   const [selected, setSelected] = useState<CalendarEvent | null>(null);
   const dayRefs = useRef<Record<string, HTMLElement | null>>({});
 
@@ -144,7 +146,13 @@ export function CalendarView({ events, weekStart, hasActiveGyms, selectedDay }: 
               </button>
               {!isCollapsed && (
                 <div className="p-2">
-                  <DayColumn events={dayEvents} onEventClick={setSelected} layout="list" />
+                  <DayColumn
+                    events={dayEvents}
+                    onEventClick={setSelected}
+                    layout="list"
+                    now={now}
+                    dayKey={dayKey}
+                  />
                 </div>
               )}
             </section>
@@ -174,13 +182,20 @@ export function CalendarView({ events, weekStart, hasActiveGyms, selectedDay }: 
         <div className="grid grid-cols-7 items-start border-[var(--cal-grid-border)]">
           {eventsByDay.map(({ day, events: dayEvents }) => {
             const columnStyle = getDayColumnStyle(day);
+            const dayKey = localDateKey(day);
             return (
               <div
                 key={day.toISOString()}
                 className="px-1.5 py-1 border-l border-[var(--cal-grid-border)] first:border-l-0"
                 style={{ backgroundColor: columnStyle.backgroundColor }}
               >
-                <DayColumn events={dayEvents} onEventClick={setSelected} layout="grid" />
+                <DayColumn
+                  events={dayEvents}
+                  onEventClick={setSelected}
+                  layout="grid"
+                  now={now}
+                  dayKey={dayKey}
+                />
               </div>
             );
           })}

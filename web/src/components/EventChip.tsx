@@ -2,18 +2,53 @@ import type { CalendarEvent } from "../types/events";
 import { gymColor } from "../lib/colors";
 import { eventStyle, formatTimeRange } from "../lib/eventDisplay";
 import { eventHeightFromDuration } from "../lib/eventTime";
+import { NowLine } from "./NowLine";
 
 interface EventChipProps {
   event: CalendarEvent;
   onClick: () => void;
   fullWidth?: boolean;
+  /** Ended events: compact gray card above the Pacific now-line. */
+  past?: boolean;
+  /** When set, draw the Pacific now-line across this in-progress card. */
+  nowOverlay?: { label: string; progress: number };
 }
 
-export function EventChip({ event, onClick, fullWidth = false }: EventChipProps) {
+export function EventChip({
+  event,
+  onClick,
+  fullWidth = false,
+  past = false,
+  nowOverlay,
+}: EventChipProps) {
   const style = eventStyle(event);
   const usesApiColors = Boolean(event.backgroundColor && event.textColor);
   const height = eventHeightFromDuration(event.start, event.end);
-  const showDetails = fullWidth || height >= 56;
+  const showDetails = !past && (fullWidth || height >= 56);
+
+  if (past) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`group relative text-left rounded px-2 py-0.5 hover:bg-gray-200 transition-colors overflow-hidden flex items-baseline gap-1.5 bg-gray-100 text-gray-500 ${
+          fullWidth ? "w-full" : "w-fit max-w-full"
+        }`}
+        style={{
+          border: "none",
+          borderLeft: "4px solid #9ca3af",
+        }}
+        aria-label={`Past event: ${event.title}`}
+      >
+        <span className="text-[9px] italic leading-tight shrink-0 text-gray-400">
+          {formatTimeRange(event.start, event.end)}
+        </span>
+        <span className="text-[10px] font-medium leading-tight line-clamp-1 min-w-0">
+          {event.title}
+        </span>
+      </button>
+    );
+  }
 
   return (
     <button
@@ -27,9 +62,12 @@ export function EventChip({ event, onClick, fullWidth = false }: EventChipProps)
         color: style.text,
         border: "none",
         borderLeft: `8px solid ${gymColor(event.gymKey)}`,
-        minHeight: fullWidth ? undefined : height,
+        minHeight: fullWidth ? Math.max(height, 56) : height,
       }}
     >
+      {nowOverlay ? (
+        <NowLine label={nowOverlay.label} overlayProgress={nowOverlay.progress} />
+      ) : null}
       <img
         src={`/gyms/${event.gymKey}-icon.png`}
         alt=""
