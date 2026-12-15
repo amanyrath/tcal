@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   categoryFilterDefaults,
   createDefaultState,
+  filterDefaults,
   syncEnabledTypesWithCatalog,
 } from "./defaults";
 import type { EventsResponse } from "../types/events";
@@ -79,6 +80,36 @@ describe("categoryFilterDefaults", () => {
     expect(next.hideFull).toBe(true);
     expect(next.timeFilter.customStart).toBe("08:00");
     expect(next.activeGyms).toEqual(["mission-cliffs", "dogpatch"]);
+    expect(next.offGroups).toEqual([]);
+    expect(next.hiddenGroups).toEqual([]);
+    expect(next.enabledTypes["yoga-classes"]).toEqual(["Yoga for Climbers", "Vinyasa"]);
+  });
+});
+
+describe("filterDefaults", () => {
+  it("resets categories, hidden, and time of day but not gyms or hide-full", () => {
+    const base = createDefaultState(sampleData);
+    const dirty = {
+      ...base,
+      hideFull: true,
+      timeFilter: { ...defaultTimeFilter(), customStart: "08:00", customEnd: "12:00" },
+      activeGyms: ["mission-cliffs", "dogpatch"],
+      homeGym: "mission-cliffs",
+      gymOrder: ["dogpatch", "mission-cliffs", "pacific-pipe"],
+      enabledTypes: { "yoga-classes": ["Vinyasa"] },
+      hiddenGroups: ["gym-events"],
+      offGroups: ["fitness-classes"],
+    };
+    const next = {
+      ...dirty,
+      ...filterDefaults(sampleData.categoryGroups),
+    };
+
+    expect(next.hideFull).toBe(true);
+    expect(next.timeFilter).toEqual(defaultTimeFilter());
+    expect(next.activeGyms).toEqual(["mission-cliffs", "dogpatch"]);
+    expect(next.homeGym).toBe("mission-cliffs");
+    expect(next.gymOrder).toEqual(["dogpatch", "mission-cliffs", "pacific-pipe"]);
     expect(next.offGroups).toEqual([]);
     expect(next.hiddenGroups).toEqual([]);
     expect(next.enabledTypes["yoga-classes"]).toEqual(["Yoga for Climbers", "Vinyasa"]);

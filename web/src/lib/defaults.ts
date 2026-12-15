@@ -29,6 +29,16 @@ export function categoryFilterDefaults(
   };
 }
 
+/** Reset targets for the Filters panel: categories, hidden, and time of day (not gyms / hide-full). */
+export function filterDefaults(
+  catalog: CategoryGroup[],
+): Pick<AppState, "enabledTypes" | "hiddenGroups" | "offGroups" | "timeFilter"> {
+  return {
+    ...categoryFilterDefaults(catalog),
+    timeFilter: defaultTimeFilter(),
+  };
+}
+
 export function syncEnabledTypes(
   current: Record<string, string[]>,
   catalog: CategoryGroup[],
