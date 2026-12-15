@@ -100,9 +100,9 @@ export function EventChip({
       </div>
       {uniformHeight ? (
         <>
-          <div className="relative z-[1] flex items-baseline justify-between gap-2">
-            <div className="text-[10px] italic leading-snug shrink-0" style={mutedStyle}>
-              {formatTimeRange(event.start, event.end)}
+          <div className="relative z-[1] flex items-baseline justify-between gap-2 min-w-0">
+            <div className="text-xs font-semibold leading-snug line-clamp-2 min-w-0 flex-1">
+              {event.title}
             </div>
             {event.capacity ? (
               <div
@@ -113,18 +113,16 @@ export function EventChip({
               </div>
             ) : null}
           </div>
-          <div className="relative z-[1] flex items-baseline justify-between gap-2 min-w-0">
-            <div className="text-xs font-semibold leading-snug line-clamp-2 min-w-0 flex-1">
-              {event.title}
+          {event.instructor ? (
+            <div
+              className="relative z-[1] text-[10px] leading-snug line-clamp-1 pr-1"
+              style={{ opacity: usesApiColors ? 0.85 : 0.9 }}
+            >
+              {event.instructor}
             </div>
-            {event.instructor ? (
-              <div
-                className="text-[10px] leading-snug line-clamp-1 text-right shrink-0 max-w-[40%]"
-                style={{ opacity: usesApiColors ? 0.85 : 0.9 }}
-              >
-                {event.instructor}
-              </div>
-            ) : null}
+          ) : null}
+          <div className="relative z-[1] text-[10px] italic leading-snug shrink-0" style={mutedStyle}>
+            {formatTimeRange(event.start, event.end)}
           </div>
         </>
       ) : (
