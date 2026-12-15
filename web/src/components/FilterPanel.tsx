@@ -24,7 +24,7 @@ interface FilterPanelProps {
   onToggleSection: (section: keyof AppState["collapsedSections"]) => void;
   onSetTimeFilter: (patch: Partial<TimeFilter>) => void;
   onToggleHideFull: () => void;
-  onResetCategoryFilters: () => void;
+  onResetFilters: () => void;
   onClose?: () => void;
 }
 
@@ -40,7 +40,7 @@ export function FilterPanel({
   onToggleSection,
   onSetTimeFilter,
   onToggleHideFull,
-  onResetCategoryFilters,
+  onResetFilters,
   onClose,
 }: FilterPanelProps) {
   const activeGyms = new Set(state.activeGyms);
@@ -139,13 +139,6 @@ export function FilterPanel({
           onToggle={() => onToggleSection("categories")}
         >
           <div className="space-y-3">
-            <button
-              type="button"
-              className="text-xs text-gray-500 hover:text-gray-700 hover:underline px-1 py-1.5 -mt-1 self-start"
-              onClick={onResetCategoryFilters}
-            >
-              Reset filters
-            </button>
             {visibleGroups.length === 0 ? (
               <p className="text-gray-400 px-1">No categories available</p>
             ) : (
@@ -191,6 +184,17 @@ export function FilterPanel({
             </ul>
           )}
         </Section>
+      </div>
+
+      {/* Desktop sidebar only: sticky footer while panel body scrolls */}
+      <div className="hidden md:block shrink-0 border-t border-gray-200 bg-white px-3 py-2.5">
+        <button
+          type="button"
+          className="w-full text-sm font-medium text-red-600 hover:text-red-700 hover:underline py-1.5 text-left"
+          onClick={onResetFilters}
+        >
+          Reset filters
+        </button>
       </div>
     </aside>
   );
