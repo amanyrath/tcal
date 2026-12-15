@@ -5,6 +5,7 @@ import { buildCatalogFromEvents } from "../lib/buildCatalog";
 import {
   categoryFilterDefaults,
   createDefaultState,
+  filterDefaults,
   syncEnabledTypesWithCatalog,
 } from "../lib/defaults";
 import { goToToday, shiftWeek } from "../lib/dates";
@@ -217,6 +218,13 @@ export function useCalendarState(data: EventsResponse | null) {
     }));
   }, [gymScopedCatalog]);
 
+  const resetFilters = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      ...filterDefaults(gymScopedCatalog),
+    }));
+  }, [gymScopedCatalog]);
+
   const actions = useMemo(
     () => ({
       toggleGym,
@@ -228,6 +236,7 @@ export function useCalendarState(data: EventsResponse | null) {
       setTimeFilter,
       toggleHideFull,
       resetCategoryFilters,
+      resetFilters,
       prevWeek: () => update((prev) => ({ ...prev, weekStart: shiftWeek(prev.weekStart, -1) })),
       nextWeek: () => update((prev) => ({ ...prev, weekStart: shiftWeek(prev.weekStart, 1) })),
       goToToday: () => update((prev) => ({ ...prev, weekStart: goToToday() })),
@@ -244,6 +253,7 @@ export function useCalendarState(data: EventsResponse | null) {
     [
       hideGroup,
       resetCategoryFilters,
+      resetFilters,
       setGroupTypes,
       setTimeFilter,
       toggleGroup,
