@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  HOUR_EVENT_HEIGHT,
+  PIXELS_PER_MINUTE,
   eventDurationMinutes,
   eventHeightFromDuration,
 } from "./eventTime";
@@ -27,5 +29,12 @@ describe("eventHeightFromDuration", () => {
     expect(
       eventHeightFromDuration("2026-07-08 12:00:00", "2026-07-08 12:05:00"),
     ).toBe(40);
+  });
+
+  it("matches HOUR_EVENT_HEIGHT for a 60-minute class", () => {
+    expect(HOUR_EVENT_HEIGHT).toBe(60 * PIXELS_PER_MINUTE);
+    expect(
+      eventHeightFromDuration("2026-07-08 12:00:00", "2026-07-08 13:00:00"),
+    ).toBe(HOUR_EVENT_HEIGHT);
   });
 });
