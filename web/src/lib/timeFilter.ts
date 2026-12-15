@@ -1,9 +1,28 @@
-import type { TimeFilter } from "../types/state";
+import type { TimeFilter, TimeFilterPreset } from "../types/state";
 
 export const TIME_SLIDER_MIN = 5; // 5 am
 export const TIME_SLIDER_MAX = 23; // 11 pm
 export const TIME_SLIDER_STEP = 1;
 export const TIME_SLIDER_TICK_HOURS = 3;
+
+/** Named presets shown in the time-of-day dropdown (excludes custom). */
+export const TIME_PRESET_OPTIONS = [
+  { id: "all", label: "All day" },
+  { id: "morning", label: "Morning" },
+  { id: "afternoon", label: "Afternoon" },
+  { id: "evening", label: "Evening" },
+] as const satisfies ReadonlyArray<{ id: Exclude<TimeFilterPreset, "custom">; label: string }>;
+
+/** Inclusive hour ranges for each named preset. */
+export const TIME_PRESET_RANGES: Record<
+  Exclude<TimeFilterPreset, "custom">,
+  { startHour: number; endHour: number }
+> = {
+  all: { startHour: TIME_SLIDER_MIN, endHour: TIME_SLIDER_MAX },
+  morning: { startHour: TIME_SLIDER_MIN, endHour: 10 },
+  afternoon: { startHour: 10, endHour: 15 },
+  evening: { startHour: 15, endHour: TIME_SLIDER_MAX },
+};
 
 /** Hour marks under the slider, every 3h from min through max (includes endpoints). */
 export function timeSliderTickHours(
@@ -39,40 +58,59 @@ export function parseHourValue(hhmm: string | undefined, fallback: number): numb
   return Math.min(TIME_SLIDER_MAX, Math.max(TIME_SLIDER_MIN, hour));
 }
 
-export function defaultTimeFilter(): TimeFilter {
+/** If the hour span matches a named preset, return it; otherwise custom. */
+export function presetMatchingRange(startHour: number, endHour: number): TimeFilterPreset {
+  for (const [id, range] of Object.entries(TIME_PRESET_RANGES) as Array<
+    [Exclude<TimeFilterPreset, "custom">, { startHour: number; endHour: number }]
+  >) {
+    if (range.startHour === startHour && range.endHour === endHour) return id;
+  }
+  return "custom";
+}
+
+export function timeFilterFromPreset(preset: Exclude<TimeFilterPreset, "custom">): TimeFilter {
+  const range = TIME_PRESET_RANGES[preset];
   return {
-    preset: "custom",
-    customStart: hourToHHMM(TIME_SLIDER_MIN),
-    customEnd: hourToHHMM(TIME_SLIDER_MAX),
+    preset,
+    customStart: hourToHHMM(range.startHour),
+    customEnd: hourToHHMM(range.endHour),
   };
+}
+
+/** Build filter from slider hours; snaps preset when the span matches. */
+export function timeFilterFromHours(startHour: number, endHour: number): TimeFilter {
+  const start = Math.max(TIME_SLIDER_MIN, startHour);
+  const end = Math.min(TIME_SLIDER_MAX, Math.max(start + 1, endHour));
+  return {
+    preset: presetMatchingRange(start, end),
+    customStart: hourToHHMM(start),
+    customEnd: hourToHHMM(end),
+  };
+}
+
+export function defaultTimeFilter(): TimeFilter {
+  return timeFilterFromPreset("all");
 }
 
 /** Normalize persisted / legacy preset filters into the slider range. */
 export function migrateTimeFilter(raw: Partial<TimeFilter> | undefined): TimeFilter {
   if (!raw) return defaultTimeFilter();
 
-  if (raw.preset === "morning") {
-    return { preset: "custom", customStart: hourToHHMM(TIME_SLIDER_MIN), customEnd: hourToHHMM(10) };
-  }
-  if (raw.preset === "midday") {
-    return { preset: "custom", customStart: hourToHHMM(10), customEnd: hourToHHMM(15) };
-  }
-  if (raw.preset === "evening") {
-    return { preset: "custom", customStart: hourToHHMM(15), customEnd: hourToHHMM(TIME_SLIDER_MAX) };
-  }
-  if (raw.preset === "all" || (!raw.customStart && !raw.customEnd)) {
-    return defaultTimeFilter();
-  }
+  // Legacy midday renamed to afternoon.
+  const presetRaw = (raw as { preset?: string }).preset;
+  if (presetRaw === "midday") return timeFilterFromPreset("afternoon");
+  if (presetRaw === "morning") return timeFilterFromPreset("morning");
+  if (presetRaw === "afternoon") return timeFilterFromPreset("afternoon");
+  if (presetRaw === "evening") return timeFilterFromPreset("evening");
+  if (presetRaw === "all") return timeFilterFromPreset("all");
+
+  if (!raw.customStart && !raw.customEnd) return defaultTimeFilter();
 
   let start = parseHourValue(raw.customStart, TIME_SLIDER_MIN);
   let end = parseHourValue(raw.customEnd, TIME_SLIDER_MAX);
   if (end <= start) end = Math.min(TIME_SLIDER_MAX, start + 1);
 
-  return {
-    preset: "custom",
-    customStart: hourToHHMM(start),
-    customEnd: hourToHHMM(end),
-  };
+  return timeFilterFromHours(start, end);
 }
 
 export function timeFilterHours(timeFilter: TimeFilter): { startHour: number; endHour: number } {

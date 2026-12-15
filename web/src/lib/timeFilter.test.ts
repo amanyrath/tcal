@@ -7,6 +7,9 @@ import {
   formatHourLabel,
   hourFromTrackRatio,
   migrateTimeFilter,
+  presetMatchingRange,
+  timeFilterFromHours,
+  timeFilterFromPreset,
   timeSliderTickHours,
 } from "./timeFilter";
 
@@ -21,41 +24,34 @@ describe("timeFilter", () => {
     expect(timeSliderTickHours()).toEqual([5, 8, 11, 14, 17, 20, 23]);
   });
 
-  it("migrates legacy presets into the slider range", () => {
-    expect(migrateTimeFilter({ preset: "all", customStart: "06:00", customEnd: "21:00" })).toEqual({
-      preset: "custom",
-      customStart: "05:00",
-      customEnd: "23:00",
-    });
-    expect(migrateTimeFilter({ preset: "morning", customStart: "06:00", customEnd: "21:00" })).toEqual({
-      preset: "custom",
-      customStart: "05:00",
-      customEnd: "10:00",
-    });
-    expect(migrateTimeFilter({ preset: "evening", customStart: "06:00", customEnd: "21:00" })).toEqual({
-      preset: "custom",
-      customStart: "15:00",
-      customEnd: "23:00",
-    });
+  it("keeps named presets and maps legacy midday to afternoon", () => {
+    expect(migrateTimeFilter({ preset: "all" })).toEqual(timeFilterFromPreset("all"));
+    expect(migrateTimeFilter({ preset: "morning" })).toEqual(timeFilterFromPreset("morning"));
+    expect(migrateTimeFilter({ preset: "evening" })).toEqual(timeFilterFromPreset("evening"));
+    expect(migrateTimeFilter({ preset: "midday" as "afternoon" })).toEqual(
+      timeFilterFromPreset("afternoon"),
+    );
+  });
+
+  it("matches slider spans back to named presets", () => {
+    expect(presetMatchingRange(5, 23)).toBe("all");
+    expect(presetMatchingRange(5, 10)).toBe("morning");
+    expect(presetMatchingRange(10, 15)).toBe("afternoon");
+    expect(presetMatchingRange(15, 23)).toBe("evening");
+    expect(presetMatchingRange(9, 17)).toBe("custom");
+    expect(timeFilterFromHours(5, 10).preset).toBe("morning");
+    expect(timeFilterFromHours(8, 12).preset).toBe("custom");
   });
 
   it("treats the full 5am-11pm span as all day", () => {
-    const full = {
-      preset: "custom" as const,
-      customStart: `${String(TIME_SLIDER_MIN).padStart(2, "0")}:00`,
-      customEnd: `${String(TIME_SLIDER_MAX).padStart(2, "0")}:00`,
-    };
+    const full = timeFilterFromPreset("all");
     expect(eventMatchesTimeFilter("2026-12-15 05:00:00", full)).toBe(true);
     expect(eventMatchesTimeFilter("2026-12-15 23:00:00", full)).toBe(true);
     expect(eventMatchesTimeFilter("2026-12-15 03:00:00", full)).toBe(true);
   });
 
   it("filters inclusively within a narrowed slider range", () => {
-    const range = {
-      preset: "custom" as const,
-      customStart: "09:00",
-      customEnd: "17:00",
-    };
+    const range = timeFilterFromHours(9, 17);
     expect(eventMatchesTimeFilter("2026-12-15 08:00:00", range)).toBe(false);
     expect(eventMatchesTimeFilter("2026-12-15 09:00:00", range)).toBe(true);
     expect(eventMatchesTimeFilter("2026-12-15 17:00:00", range)).toBe(true);

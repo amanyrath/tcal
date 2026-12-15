@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import type { CategoryGroup } from "../types/events";
-import type { AppState, TimeFilter } from "../types/state";
+import type { AppState, TimeFilter, TimeFilterPreset } from "../types/state";
 import { mergeSubgroups, hasSubgroupStructure } from "../lib/categories";
 import { VISIBLE_GROUP_IDS } from "../lib/groupIds";
 import { gymsGroupedByRegion } from "../lib/gyms";
 import {
+  TIME_PRESET_OPTIONS,
   TIME_SLIDER_MAX,
   TIME_SLIDER_MIN,
   closerTimeEndpoint,
   formatHourLabel,
   hourFromTrackRatio,
-  hourToHHMM,
+  timeFilterFromHours,
+  timeFilterFromPreset,
   timeFilterHours,
   timeSliderTickHours,
 } from "../lib/timeFilter";
@@ -387,23 +389,26 @@ function TimeFilterSection({
   const startPct = ((startHour - TIME_SLIDER_MIN) / span) * 100;
   const endPct = ((endHour - TIME_SLIDER_MIN) / span) * 100;
   const ticks = timeSliderTickHours();
+  const preset = timeFilter.preset;
+
+  const applyHours = (nextStart: number, nextEnd: number) => {
+    onSetTimeFilter(timeFilterFromHours(nextStart, nextEnd));
+  };
 
   const setStart = (hour: number) => {
-    const next = Math.min(hour, endHour - 1);
-    onSetTimeFilter({
-      preset: "custom",
-      customStart: hourToHHMM(Math.max(TIME_SLIDER_MIN, next)),
-      customEnd: hourToHHMM(endHour),
-    });
+    applyHours(Math.max(TIME_SLIDER_MIN, Math.min(hour, endHour - 1)), endHour);
   };
 
   const setEnd = (hour: number) => {
-    const next = Math.max(hour, startHour + 1);
-    onSetTimeFilter({
-      preset: "custom",
-      customStart: hourToHHMM(startHour),
-      customEnd: hourToHHMM(Math.min(TIME_SLIDER_MAX, next)),
-    });
+    applyHours(startHour, Math.min(TIME_SLIDER_MAX, Math.max(hour, startHour + 1)));
+  };
+
+  const setPreset = (next: TimeFilterPreset) => {
+    if (next === "custom") {
+      onSetTimeFilter(timeFilterFromHours(startHour, endHour));
+      return;
+    }
+    onSetTimeFilter(timeFilterFromPreset(next));
   };
 
   /** Track click: snap to step and move the nearer start/end thumb. */
@@ -422,13 +427,26 @@ function TimeFilterSection({
 
   return (
     <div className="px-1 py-1 space-y-2">
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-gray-700">
           {formatHourLabel(startHour)} – {formatHourLabel(endHour)}
         </span>
-        {startHour === TIME_SLIDER_MIN && endHour === TIME_SLIDER_MAX ? (
-          <span className="text-[10px] text-gray-400">all day</span>
-        ) : null}
+        <label className="sr-only" htmlFor="time-preset">
+          Time of day preset
+        </label>
+        <select
+          id="time-preset"
+          value={preset}
+          onChange={(e) => setPreset(e.target.value as TimeFilterPreset)}
+          className="text-[11px] text-gray-700 bg-white border border-gray-200 rounded px-1.5 py-0.5 max-w-[7.5rem]"
+        >
+          {TIME_PRESET_OPTIONS.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+          <option value="custom">Custom</option>
+        </select>
       </div>
 
       <div

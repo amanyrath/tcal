@@ -1,4 +1,4 @@
-export type TimeFilterPreset = "all" | "morning" | "midday" | "evening" | "custom";
+export type TimeFilterPreset = "all" | "morning" | "afternoon" | "evening" | "custom";
 
 export interface TimeFilter {
   preset: TimeFilterPreset;
