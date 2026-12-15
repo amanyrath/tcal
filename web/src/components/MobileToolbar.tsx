@@ -25,23 +25,9 @@ export function MobileToolbar({
 
   return (
     <div className="bg-white border-b border-gray-200 shrink-0">
-      {/* Row 1: week range + view pills */}
-      <div className="flex items-center justify-between px-4 py-2 border-b border-gray-100">
+      {/* Row 1: week range */}
+      <div className="flex items-center px-4 py-2 border-b border-gray-100">
         <span className="text-sm font-semibold text-gray-800">{weekLabel}</span>
-        <div className="flex rounded-lg border border-gray-200 overflow-hidden text-xs font-medium">
-          {(["month", "week", "day"] as const).map((v) => (
-            <span
-              key={v}
-              className={`px-2.5 py-1 capitalize select-none ${
-                v === "week"
-                  ? "bg-gray-800 text-white"
-                  : "bg-white text-gray-400"
-              }`}
-            >
-              {v}
-            </span>
-          ))}
-        </div>
       </div>
 
       {/* Row 2: navigation */}
