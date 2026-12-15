@@ -24,6 +24,7 @@ interface FilterPanelProps {
   onToggleSection: (section: keyof AppState["collapsedSections"]) => void;
   onSetTimeFilter: (patch: Partial<TimeFilter>) => void;
   onToggleHideFull: () => void;
+  onResetCategoryFilters: () => void;
   onClose?: () => void;
 }
 
@@ -39,6 +40,7 @@ export function FilterPanel({
   onToggleSection,
   onSetTimeFilter,
   onToggleHideFull,
+  onResetCategoryFilters,
   onClose,
 }: FilterPanelProps) {
   const activeGyms = new Set(state.activeGyms);
@@ -151,6 +153,13 @@ export function FilterPanel({
               );
             })
             )}
+            <button
+              type="button"
+              className="text-xs text-gray-500 hover:text-gray-700 hover:underline px-1"
+              onClick={onResetCategoryFilters}
+            >
+              Reset filters
+            </button>
           </div>
         </Section>
 
