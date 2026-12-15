@@ -3,6 +3,7 @@ import type { EventsResponse } from "../types/events";
 import type { AppState, TimeFilter } from "../types/state";
 import { buildCatalogFromEvents } from "../lib/buildCatalog";
 import {
+  categoryFilterDefaults,
   createDefaultState,
   syncEnabledTypesWithCatalog,
 } from "../lib/defaults";
@@ -209,6 +210,13 @@ export function useCalendarState(data: EventsResponse | null) {
     }));
   }, [update]);
 
+  const resetCategoryFilters = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      ...categoryFilterDefaults(gymScopedCatalog),
+    }));
+  }, [gymScopedCatalog]);
+
   const actions = useMemo(
     () => ({
       toggleGym,
@@ -219,6 +227,7 @@ export function useCalendarState(data: EventsResponse | null) {
       setGroupTypes,
       setTimeFilter,
       toggleHideFull,
+      resetCategoryFilters,
       prevWeek: () => update((prev) => ({ ...prev, weekStart: shiftWeek(prev.weekStart, -1) })),
       nextWeek: () => update((prev) => ({ ...prev, weekStart: shiftWeek(prev.weekStart, 1) })),
       goToToday: () => update((prev) => ({ ...prev, weekStart: goToToday() })),
@@ -232,7 +241,18 @@ export function useCalendarState(data: EventsResponse | null) {
           },
         })),
     }),
-    [hideGroup, setGroupTypes, setTimeFilter, toggleGroup, toggleGym, toggleHideFull, toggleType, unhideGroup, update],
+    [
+      hideGroup,
+      resetCategoryFilters,
+      setGroupTypes,
+      setTimeFilter,
+      toggleGroup,
+      toggleGym,
+      toggleHideFull,
+      toggleType,
+      unhideGroup,
+      update,
+    ],
   );
 
   return { state, update, actions, gymScopedCatalog, weekScopedCatalog };
