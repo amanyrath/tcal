@@ -40,6 +40,9 @@ export interface CalendarEvent {
   sourceUrl: string;
   backgroundColor?: string | null;
   textColor?: string | null;
+  /** Local datetime when booking opens, e.g. "2026-12-15 12:00:00". */
+  bookingOpensAt?: string | null;
+  bookingStatus?: string | null;
 }
 
 export interface EventsResponse {

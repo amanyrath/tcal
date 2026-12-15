@@ -51,6 +51,8 @@ def event_to_json(event: CalendarEvent) -> dict:
         "sourceUrl": event.source_url,
         "backgroundColor": event.background_color,
         "textColor": event.text_color,
+        "bookingOpensAt": event.booking_opens_at,
+        "bookingStatus": event.booking_status,
     }
 
 

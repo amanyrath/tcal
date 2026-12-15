@@ -57,6 +57,17 @@ def test_event_to_json_includes_description_and_info_url():
     )
 
 
+def test_event_to_json_includes_booking_opens():
+    payload = event_to_json(
+        _event(
+            booking_opens_at="2026-12-15 12:00:00",
+            booking_status="AVAILABLE",
+        )
+    )
+    assert payload["bookingOpensAt"] == "2026-12-15 12:00:00"
+    assert payload["bookingStatus"] == "AVAILABLE"
+
+
 def test_serialize_events_response_excludes_blocked_types():
     payload = serialize_events_response(
         [

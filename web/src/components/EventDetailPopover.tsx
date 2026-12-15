@@ -5,16 +5,31 @@ interface EventDetailPopoverProps {
   onClose: () => void;
 }
 
+function formatClock(value: string): string {
+  const [, time = "00:00:00"] = value.split(" ");
+  const [hours, minutes] = time.split(":");
+  const h = Number(hours);
+  const suffix = h >= 12 ? "PM" : "AM";
+  const hour12 = h % 12 || 12;
+  return `${hour12}:${minutes} ${suffix}`;
+}
+
 function formatTimeRange(start: string, end: string): string {
-  const fmt = (value: string) => {
-    const [, time] = value.split(" ");
-    const [hours, minutes] = time.split(":");
-    const h = Number(hours);
-    const suffix = h >= 12 ? "PM" : "AM";
-    const hour12 = h % 12 || 12;
-    return `${hour12}:${minutes} ${suffix}`;
-  };
-  return `${fmt(start)} - ${fmt(end)}`;
+  return `${formatClock(start)} - ${formatClock(end)}`;
+}
+
+/** Matches official site copy: "Booking opens Dec 15, 12:00 PM". */
+function formatBookingOpens(value: string): string {
+  const [datePart = "", timePart = "00:00:00"] = value.split(" ");
+  const [year, month, day] = datePart.split("-").map(Number);
+  if (!year || !month || !day) return value;
+  const date = new Date(year, month - 1, day);
+  const monthLabel = date.toLocaleString("en-US", { month: "short" });
+  const [hours, minutes] = timePart.split(":");
+  const h = Number(hours);
+  const suffix = h >= 12 ? "PM" : "AM";
+  const hour12 = h % 12 || 12;
+  return `${monthLabel} ${day}, ${hour12}:${minutes} ${suffix}`;
 }
 
 export function EventDetailPopover({ event, onClose }: EventDetailPopoverProps) {
@@ -67,6 +82,12 @@ export function EventDetailPopover({ event, onClose }: EventDetailPopoverProps) 
               <dd>{event.capacity}</dd>
             </div>
           )}
+          {event.bookingOpensAt ? (
+            <div>
+              <dt className="text-gray-500">Booking</dt>
+              <dd>Booking opens {formatBookingOpens(event.bookingOpensAt)}</dd>
+            </div>
+          ) : null}
           {event.description && (
             <div>
               <dt className="text-gray-500">Description</dt>

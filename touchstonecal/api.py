@@ -33,7 +33,11 @@ NUXT_DATA_PATTERN = re.compile(
 )
 
 CALENDAR_QUERY = """
-query StorefrontCalendarQuery($input: CalendarFilter, $language: Language!) {
+query StorefrontCalendarQuery(
+  $input: CalendarFilter
+  $language: Language!
+  $bookingPeriodFilter: BookingPeriodFilter!
+) {
   calendar(input: $input) {
     courseId
     sessionGraphId
@@ -50,6 +54,10 @@ query StorefrontCalendarQuery($input: CalendarFilter, $language: Language!) {
     buttonText
     planId
     shortSummary(language: $language)
+    bookingPeriod(filter: $bookingPeriodFilter) {
+      status
+      opensAt
+    }
   }
 }
 """.strip()
@@ -97,6 +105,8 @@ class CalendarEvent:
     background_color: str | None
     text_color: str | None
     category_group: str | None = None
+    booking_opens_at: str | None = None
+    booking_status: str | None = None
 
 
 def _request(
@@ -274,6 +284,8 @@ def fetch_calendar_chunk(
                 "endDate": end_date.isoformat(),
             },
             "language": "ENGLISH",
+            # Empty filter returns the session's booking window (opensAt / status).
+            "bookingPeriodFilter": {},
         },
     }
     raw = _request(
@@ -392,6 +404,11 @@ def fetch_gym_events(
 
         storefront_slug = plan_group.get(plan_id) if plan_id else None
         category_group = storefront_slug
+        booking_period = item.get("bookingPeriod") or {}
+        booking_opens_at = booking_period.get("opensAt") or None
+        booking_status = booking_period.get("status") or None
+        if booking_opens_at:
+            description_parts.append(f"Booking opens: {booking_opens_at}")
 
         events.append(
             CalendarEvent(
@@ -418,6 +435,8 @@ def fetch_gym_events(
                 background_color=item.get("backgroundColor"),
                 text_color=item.get("textColor"),
                 category_group=category_group,
+                booking_opens_at=booking_opens_at,
+                booking_status=booking_status,
             )
         )
 

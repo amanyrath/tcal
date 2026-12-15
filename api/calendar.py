@@ -9,8 +9,8 @@ from touchstonecal.cache import CACHE_TTL_SECONDS, get_cached_events
 from touchstonecal.filters import (
     calendar_name_for_filters,
     filter_events,
-    parse_event_filters,
 )
+from touchstonecal.filter_bundle import parse_calendar_feed_options
 from touchstonecal.http_util import BadRequest, parse_days
 from touchstonecal.ical import events_to_ics
 from touchstonecal.observability import init_observability
@@ -41,16 +41,21 @@ class handler(BaseHTTPRequestHandler):
             self.send_error(502, explain=str(exc))
             return
 
-        filters = parse_event_filters(parsed.query)
+        try:
+            filters, no_gym_prefix = parse_calendar_feed_options(parsed.query)
+        except ValueError as exc:
+            self.send_error(400, explain=str(exc))
+            return
+
         filtered = filter_events(events, filters)
-        calendar_name = calendar_name_for_filters(
-            filters,
-            base_name="Touchstone Climbing (All Gyms)",
-        )
+        # Same shared event cache as /api/events; filters only narrow the ICS view.
+        calendar_name = calendar_name_for_filters(filters)
         ics = events_to_ics(
             filtered,
             calendar_name=calendar_name,
             refresh_minutes=max(1, CACHE_TTL_SECONDS // 60),
+            # Per-gym feeds omit [Gym] title prefixes; combined keeps them.
+            prefix_gym=not no_gym_prefix,
         )
         body = ics.encode("utf-8")
         updated = datetime.fromtimestamp(updated_at, tz=timezone.utc)

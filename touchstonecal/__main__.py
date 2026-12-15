@@ -11,12 +11,12 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from .api import CalendarEvent, fetch_events
-from .config import ALL_GYMS, ALL_GYMS_KEY, DEFAULT_GYM, GYM_PRESETS, GymConfig
+from .config import ALL_GYMS_KEY, DEFAULT_GYM, GYM_PRESETS, GymConfig, active_gyms
+from .filter_bundle import parse_calendar_feed_options
 from .filters import (
     EventFilters,
     calendar_name_for_filters,
     filter_events,
-    parse_event_filters,
     parse_filter_args,
     render_status_page,
 )
@@ -60,7 +60,7 @@ class CalendarCache:
         with self._lock:
             return list(self._events), self._updated_at, self._error
 
-    def build_ics(self, filters: EventFilters) -> tuple[str, int]:
+    def build_ics(self, filters: EventFilters, *, prefix_gym: bool = True) -> tuple[str, int]:
         events, _, error = self.snapshot()
         if error and not events:
             raise RuntimeError(error)
@@ -69,6 +69,7 @@ class CalendarCache:
             filtered,
             calendar_name=calendar_name_for_filters(filters, base_name=self.base_calendar_name),
             refresh_minutes=max(1, self.refresh_seconds // 60),
+            prefix_gym=prefix_gym,
         )
         return ics, len(filtered)
 
@@ -83,9 +84,10 @@ def build_event_filters(args: argparse.Namespace) -> EventFilters:
 
 def resolve_gyms(gym_key: str) -> tuple[list[GymConfig], str]:
     if gym_key == ALL_GYMS_KEY:
-        return list(ALL_GYMS), "Touchstone Climbing (All Gyms)"
+        # Honor GYMS=... the same way production API routes do.
+        return list(active_gyms()), "Touchstone Calendar"
     gym = GYM_PRESETS[gym_key]
-    return [gym], f"{gym.name} Classes"
+    return [gym], f"{gym.short_name} Calendar"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -197,7 +199,6 @@ def cmd_serve(args: argparse.Namespace) -> int:
                 self.send_error(404)
                 return
 
-            filters = parse_event_filters(parsed.query)
             if parsed.path == "/":
                 events, updated_at, error = cache.snapshot()
                 if error and not events:
@@ -219,7 +220,13 @@ def cmd_serve(args: argparse.Namespace) -> int:
                 return
 
             try:
-                ics, event_count = cache.build_ics(filters)
+                filters, no_gym_prefix = parse_calendar_feed_options(parsed.query)
+            except ValueError as exc:
+                self.send_error(400, explain=str(exc))
+                return
+
+            try:
+                ics, event_count = cache.build_ics(filters, prefix_gym=not no_gym_prefix)
             except RuntimeError as exc:
                 self.send_error(502, explain=str(exc))
                 return

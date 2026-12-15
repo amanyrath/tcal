@@ -17,7 +17,11 @@ export default defineConfig({
         changeOrigin: true,
       },
       "/calendar.ics": {
-        target: process.env.VITE_API_PROXY ?? "https://touchstonecal.vercel.app",
+        // Prefer a local ICS server when set (e.g. python -m touchstonecal serve).
+        target:
+          process.env.VITE_ICS_PROXY ??
+          process.env.VITE_API_PROXY ??
+          "https://touchstonecal.vercel.app",
         changeOrigin: true,
       },
     },

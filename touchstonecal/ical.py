@@ -4,6 +4,16 @@ from datetime import datetime, timezone
 from typing import Iterable
 
 from .api import CalendarEvent
+from .config import GYM_PRESETS
+
+
+def gym_ics_code(gym_key: str, fallback: str = "") -> str:
+    """Short combined-feed tag: PP, IW, GW, …"""
+    gym = GYM_PRESETS.get(gym_key)
+    if gym:
+        return gym.ics_code
+    cleaned = "".join(ch for ch in fallback.upper() if ch.isalnum())
+    return cleaned[:3] or "?"
 
 
 def events_to_ics(
@@ -39,7 +49,8 @@ def _event_lines(event: CalendarEvent, dtstamp: str, *, prefix_gym: bool) -> lis
     if event.session_count > 1:
         title = f"{title} ({event.session_sequence}/{event.session_count})"
     if prefix_gym:
-        title = f"[{event.gym_short_name}] {title}"
+        code = gym_ics_code(event.gym_key, fallback=event.gym_short_name)
+        title = f"[{code}] {title}"
 
     lines = [
         "BEGIN:VEVENT",

@@ -22,10 +22,12 @@ for gym in ALL_GYMS:
 class EventFilters:
     gyms: tuple[str, ...] = ()
     types: tuple[str, ...] = ()
+    excluded_groups: tuple[str, ...] = ()
+    exact_type_match: bool = False
 
     @property
     def active(self) -> bool:
-        return bool(self.gyms or self.types)
+        return bool(self.gyms or self.types or self.excluded_groups)
 
 
 def normalize_event_type(title: str) -> str:
@@ -70,7 +72,14 @@ def _matches_gym(event: CalendarEvent, gym_tokens: tuple[str, ...]) -> bool:
     )
 
 
-def _matches_type(event: CalendarEvent, type_tokens: tuple[str, ...]) -> bool:
+def _matches_type(event: CalendarEvent, type_tokens: tuple[str, ...], *, exact: bool) -> bool:
+    if not type_tokens:
+        return True
+    if exact:
+        from .display import normalize_event_type
+
+        display = normalize_event_type(event.event_type or event.title).lower()
+        return display in type_tokens
     haystack = event.event_type.lower()
     return any(token in haystack for token in type_tokens)
 
@@ -79,30 +88,40 @@ def filter_events(events: list[CalendarEvent], filters: EventFilters) -> list[Ca
     if not filters.active:
         return events
 
+    excluded_groups: set[str] = set()
+    if filters.excluded_groups:
+        from .categories import _normalize_group_id, event_group_id
+
+        excluded_groups = {_normalize_group_id(group) for group in filters.excluded_groups}
+
     filtered: list[CalendarEvent] = []
     for event in events:
         if filters.gyms and not _matches_gym(event, filters.gyms):
             continue
-        if filters.types and not _matches_type(event, filters.types):
+        if excluded_groups and event_group_id(event) in excluded_groups:
+            continue
+        if filters.types and not _matches_type(
+            event,
+            filters.types,
+            exact=filters.exact_type_match,
+        ):
             continue
         filtered.append(event)
     return filtered
 
 
-def calendar_name_for_filters(filters: EventFilters, *, base_name: str) -> str:
-    if not filters.active:
-        return base_name
-
-    parts = [base_name]
-    if filters.gyms:
-        gym_labels = []
-        for token in filters.gyms:
-            gym = GYM_LOOKUP.get(token)
-            gym_labels.append(gym.short_name if gym else token)
-        parts.append(", ".join(gym_labels))
-    if filters.types:
-        parts.append(", ".join(filters.types))
-    return " - ".join(parts)
+def calendar_name_for_filters(
+    filters: EventFilters,
+    *,
+    base_name: str = "Touchstone Calendar",
+) -> str:
+    """Stable subscribe titles: one gym -> "{Gym} Calendar", else Touchstone Calendar."""
+    if len(filters.gyms) == 1:
+        token = filters.gyms[0]
+        gym = GYM_LOOKUP.get(token) or GYM_PRESETS.get(token)
+        label = gym.short_name if gym else token
+        return f"{label} Calendar"
+    return base_name or "Touchstone Calendar"
 
 
 def list_event_types(events: list[CalendarEvent]) -> list[tuple[str, int]]:
