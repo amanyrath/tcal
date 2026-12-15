@@ -118,55 +118,167 @@ describe("filterDefaults", () => {
 
 describe("syncEnabledTypesWithCatalog", () => {
   const catalog = sampleData.categoryGroups;
+  const yogaOnlyCatalog: typeof catalog = [
+    {
+      id: "yoga-classes",
+      label: "Yoga Classes",
+      types: [
+        { displayName: "Yoga for Climbers", count: 5 },
+        { displayName: "Vinyasa", count: 3 },
+      ],
+    },
+  ];
+  const yogaPlusYinCatalog: typeof catalog = [
+    {
+      id: "yoga-classes",
+      label: "Yoga Classes",
+      types: [
+        { displayName: "Yoga for Climbers", count: 5 },
+        { displayName: "Vinyasa", count: 3 },
+        { displayName: "Yin", count: 2 },
+      ],
+    },
+  ];
 
   it("preserves an explicit partial selection when the catalog gains types", () => {
-    const next = syncEnabledTypesWithCatalog({ "yoga-classes": ["Vinyasa"] }, catalog, [], []);
-    expect(next["yoga-classes"]).toEqual(["Vinyasa"]);
+    const { enabledTypes } = syncEnabledTypesWithCatalog(
+      { "yoga-classes": ["Vinyasa"] },
+      yogaPlusYinCatalog,
+      [],
+      [],
+      yogaOnlyCatalog,
+    );
+    expect(enabledTypes["yoga-classes"]).toEqual(["Vinyasa"]);
   });
 
   it("auto-enables all types only for groups the user has never configured", () => {
-    const next = syncEnabledTypesWithCatalog({}, catalog, [], []);
-    expect(next["yoga-classes"]).toEqual(["Yoga for Climbers", "Vinyasa"]);
-    expect(next["fitness-classes"]).toEqual(["HIIT Mixtapes"]);
+    const { enabledTypes } = syncEnabledTypesWithCatalog({}, catalog, [], []);
+    expect(enabledTypes["yoga-classes"]).toEqual(["Yoga for Climbers", "Vinyasa"]);
+    expect(enabledTypes["fitness-classes"]).toEqual(["HIIT Mixtapes"]);
   });
 
   it("keeps an explicit empty selection instead of re-enabling everything", () => {
-    const next = syncEnabledTypesWithCatalog({ "yoga-classes": [] }, catalog, [], []);
-    expect(next["yoga-classes"]).toEqual([]);
+    const { enabledTypes, suppressedTypes } = syncEnabledTypesWithCatalog(
+      { "yoga-classes": [] },
+      yogaPlusYinCatalog,
+      [],
+      [],
+      yogaOnlyCatalog,
+    );
+    expect(enabledTypes["yoga-classes"]).toEqual([]);
+    expect(suppressedTypes["yoga-classes"]).toEqual(
+      expect.arrayContaining(["Yoga for Climbers", "Vinyasa"]),
+    );
   });
 
-  it("prunes types that are no longer in the catalog but keeps other groups", () => {
-    const next = syncEnabledTypesWithCatalog(
+  it("keeps types that leave the catalog so remaining gyms and re-adds stay intact", () => {
+    const { enabledTypes } = syncEnabledTypesWithCatalog(
       { "yoga-classes": ["Vinyasa", "Yoga for Climbers"], "fitness-classes": ["HIIT Mixtapes"] },
       [{ id: "yoga-classes", label: "Yoga Classes", types: [{ displayName: "Vinyasa", count: 1 }] }],
       [],
       [],
+      catalog,
     );
-    expect(next["yoga-classes"]).toEqual(["Vinyasa"]);
-    expect(next["fitness-classes"]).toEqual(["HIIT Mixtapes"]);
+    expect(enabledTypes["yoga-classes"]).toEqual(["Vinyasa", "Yoga for Climbers"]);
+    expect(enabledTypes["fitness-classes"]).toEqual(["HIIT Mixtapes"]);
   });
 
   it("restores preserved selections when a group returns to the catalog", () => {
+    const fitnessOnly = [
+      {
+        id: "fitness-classes",
+        label: "Fitness Classes",
+        types: [{ displayName: "HIIT Mixtapes", count: 2 }],
+      },
+    ];
     const afterGymRemoved = syncEnabledTypesWithCatalog(
       { "yoga-classes": ["Vinyasa"], "fitness-classes": ["HIIT Mixtapes"] },
-      [{ id: "fitness-classes", label: "Fitness Classes", types: [{ displayName: "HIIT Mixtapes", count: 2 }] }],
+      fitnessOnly,
       [],
       [],
+      catalog,
     );
-    expect(afterGymRemoved["yoga-classes"]).toEqual(["Vinyasa"]);
+    expect(afterGymRemoved.enabledTypes["yoga-classes"]).toEqual(["Vinyasa"]);
 
-    const afterGymReadded = syncEnabledTypesWithCatalog(afterGymRemoved, catalog, [], []);
-    expect(afterGymReadded["yoga-classes"]).toEqual(["Vinyasa"]);
-    expect(afterGymReadded["fitness-classes"]).toEqual(["HIIT Mixtapes"]);
+    const afterGymReadded = syncEnabledTypesWithCatalog(
+      afterGymRemoved.enabledTypes,
+      catalog,
+      [],
+      [],
+      fitnessOnly,
+      afterGymRemoved.suppressedTypes,
+    );
+    expect(afterGymReadded.enabledTypes["yoga-classes"]).toEqual(["Vinyasa"]);
+    expect(afterGymReadded.enabledTypes["fitness-classes"]).toEqual(["HIIT Mixtapes"]);
+  });
+
+  it("auto-enables new types when adding a gym if the prior selection was complete", () => {
+    const { enabledTypes } = syncEnabledTypesWithCatalog(
+      { "yoga-classes": ["Yoga for Climbers", "Vinyasa"] },
+      yogaPlusYinCatalog,
+      [],
+      [],
+      yogaOnlyCatalog,
+    );
+    expect(enabledTypes["yoga-classes"]).toEqual(["Yoga for Climbers", "Vinyasa", "Yin"]);
+  });
+
+  it("does not re-enable unchecked types when a gym is removed and re-added", () => {
+    // User unchecked Yin while it was still in the catalog, then removed that gym.
+    const afterRemove = syncEnabledTypesWithCatalog(
+      { "yoga-classes": ["Yoga for Climbers", "Vinyasa"] },
+      yogaOnlyCatalog,
+      [],
+      [],
+      yogaPlusYinCatalog,
+    );
+    expect(afterRemove.suppressedTypes["yoga-classes"]).toContain("Yin");
+    expect(afterRemove.enabledTypes["yoga-classes"]).toEqual(["Yoga for Climbers", "Vinyasa"]);
+
+    const afterReadd = syncEnabledTypesWithCatalog(
+      afterRemove.enabledTypes,
+      yogaPlusYinCatalog,
+      [],
+      [],
+      yogaOnlyCatalog,
+      afterRemove.suppressedTypes,
+    );
+    expect(afterReadd.enabledTypes["yoga-classes"]).toEqual(["Yoga for Climbers", "Vinyasa"]);
+    expect(afterReadd.enabledTypes["yoga-classes"]).not.toContain("Yin");
+  });
+
+  it("does not wipe remaining-gym types when removing a gym empties the visible catalog list", () => {
+    // Enabled list was only types unique to the removed gym; remaining gym still
+    // has other events in the same group that must stay visible after re-sync.
+    const { enabledTypes } = syncEnabledTypesWithCatalog(
+      { "yoga-classes": ["Yin"] },
+      yogaOnlyCatalog,
+      [],
+      [],
+      yogaPlusYinCatalog,
+    );
+    expect(enabledTypes["yoga-classes"]).toEqual(["Yin"]);
   });
 
   it("does not auto-enable types for off groups", () => {
-    const next = syncEnabledTypesWithCatalog({ "yoga-classes": ["Vinyasa"] }, catalog, [], ["yoga-classes"]);
-    expect(next["yoga-classes"]).toEqual(["Vinyasa"]);
+    const { enabledTypes } = syncEnabledTypesWithCatalog(
+      { "yoga-classes": ["Vinyasa"] },
+      yogaPlusYinCatalog,
+      [],
+      ["yoga-classes"],
+      yogaOnlyCatalog,
+    );
+    expect(enabledTypes["yoga-classes"]).toEqual(["Vinyasa"]);
   });
 
   it("does not auto-enable types for hidden groups", () => {
-    const next = syncEnabledTypesWithCatalog({ "yoga-classes": ["Vinyasa"] }, catalog, ["yoga-classes"], []);
-    expect(next["yoga-classes"]).toEqual(["Vinyasa"]);
+    const { enabledTypes } = syncEnabledTypesWithCatalog(
+      { "yoga-classes": ["Vinyasa"] },
+      yogaPlusYinCatalog,
+      ["yoga-classes"],
+      [],
+      yogaOnlyCatalog,
+    );
+    expect(enabledTypes["yoga-classes"]).toEqual(["Vinyasa"]);
   });
 });
