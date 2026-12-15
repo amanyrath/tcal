@@ -122,6 +122,7 @@ export function DayColumn({
         event={event}
         onClick={() => onEventClick(event)}
         fullWidth
+        uniformHeight={layout === "list"}
         past={past}
         nowOverlay={overlay}
       />

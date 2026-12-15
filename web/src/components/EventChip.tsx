@@ -1,13 +1,15 @@
 import type { CalendarEvent } from "../types/events";
 import { gymColor } from "../lib/colors";
 import { eventStyle, formatClockTime, formatTimeRange } from "../lib/eventDisplay";
-import { eventHeightFromDuration } from "../lib/eventTime";
+import { eventHeightFromDuration, HOUR_EVENT_HEIGHT } from "../lib/eventTime";
 import { NowLine } from "./NowLine";
 
 interface EventChipProps {
   event: CalendarEvent;
   onClick: () => void;
   fullWidth?: boolean;
+  /** Mobile list: fixed ~1hr height for all chips (past and upcoming). */
+  uniformHeight?: boolean;
   /** Ended events: compact gray card above the Pacific now-line. */
   past?: boolean;
   /** When set, draw the Pacific now-line across this in-progress card. */
@@ -18,32 +20,43 @@ export function EventChip({
   event,
   onClick,
   fullWidth = false,
+  uniformHeight = false,
   past = false,
   nowOverlay,
 }: EventChipProps) {
   const style = eventStyle(event);
   const usesApiColors = Boolean(event.backgroundColor && event.textColor);
   const height = eventHeightFromDuration(event.start, event.end);
-  const showDetails = !past && (fullWidth || height >= 56);
+  const chipMinHeight = uniformHeight
+    ? HOUR_EVENT_HEIGHT
+    : fullWidth
+      ? Math.max(height, 56)
+      : height;
+  const showDetails = !past && (fullWidth || chipMinHeight >= 56);
 
   if (past) {
     return (
       <button
         type="button"
         onClick={onClick}
-        className={`group relative text-left rounded px-2 py-0.5 hover:bg-gray-200 transition-colors overflow-hidden flex items-baseline gap-1.5 bg-gray-100 ${
-          fullWidth ? "w-full" : "w-fit max-w-full"
-        }`}
+        className={`group relative text-left rounded px-2 hover:bg-gray-200 transition-colors overflow-hidden flex gap-1.5 bg-gray-100 ${
+          uniformHeight ? "py-1.5 items-center" : "py-0.5 items-baseline"
+        } ${fullWidth ? "w-full" : "w-fit max-w-full"}`}
         style={{
           border: "none",
           borderLeft: `4px solid ${gymColor(event.gymKey)}`,
+          ...(uniformHeight ? { minHeight: chipMinHeight } : {}),
         }}
         aria-label={`Past event: ${event.title}`}
       >
         <span className="text-[9px] italic leading-tight shrink-0 text-gray-700">
           {formatClockTime(event.start)}
         </span>
-        <span className="text-[10px] font-semibold leading-tight line-clamp-1 min-w-0 text-gray-800">
+        <span
+          className={`font-semibold leading-tight line-clamp-1 min-w-0 text-gray-800 ${
+            uniformHeight ? "text-xs" : "text-[10px]"
+          }`}
+        >
           {event.title}
         </span>
       </button>
@@ -62,7 +75,7 @@ export function EventChip({
         color: style.text,
         border: "none",
         borderLeft: `8px solid ${gymColor(event.gymKey)}`,
-        minHeight: fullWidth ? Math.max(height, 56) : height,
+        minHeight: chipMinHeight,
       }}
     >
       {nowOverlay ? (
