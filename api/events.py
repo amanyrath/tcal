@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
@@ -16,12 +18,43 @@ logger = logging.getLogger(__name__)
 
 
 def _cache_control() -> str:
-    # Shared snapshot: upstream refresh TTL (CACHE_TTL_SECONDS) and CDN/browser
-    # reuse the same window so many clients hit one cached JSON response.
-    return (
-        f"public, max-age={CACHE_TTL_SECONDS}, s-maxage={CACHE_TTL_SECONDS}, "
-        "stale-while-revalidate=86400"
-    )
+    # Browser: revalidate on every navigation (max-age=0, must-revalidate).
+    # Edge: reuse origin response for CACHE_TTL_SECONDS so clients share one
+    # warm snapshot without slamming origin on every open.
+    return f"public, max-age=0, must-revalidate, s-maxage={CACHE_TTL_SECONDS}"
+
+
+def _etag_for_body(body: bytes) -> str:
+    digest = hashlib.sha256(body).hexdigest()
+    return f'"{digest}"'
+
+
+def _normalize_etag(value: str) -> str:
+    value = value.strip()
+    if value.startswith("W/"):
+        value = value[2:].strip()
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        value = value[1:-1]
+    return value
+
+
+def _if_none_match_matches(header: str, etag: str) -> bool:
+    header = header.strip()
+    if header == "*":
+        return True
+    target = _normalize_etag(etag)
+    return any(_normalize_etag(part) == target for part in header.split(",") if part.strip())
+
+
+def _not_modified_since(header: str, updated: datetime) -> bool:
+    try:
+        since = parsedate_to_datetime(header)
+    except (TypeError, ValueError, IndexError):
+        return False
+    if since.tzinfo is None:
+        since = since.replace(tzinfo=timezone.utc)
+    # HTTP dates have 1-second resolution; treat equal seconds as unmodified.
+    return updated.replace(microsecond=0) <= since
 
 
 class handler(BaseHTTPRequestHandler):
@@ -45,11 +78,31 @@ class handler(BaseHTTPRequestHandler):
         payload = serialize_events_response(events, updated_at, errors=get_last_errors())
         body = json.dumps(payload).encode("utf-8")
         updated = datetime.fromtimestamp(updated_at, tz=timezone.utc)
+        etag = _etag_for_body(body)
+        last_modified = updated.strftime("%a, %d %b %Y %H:%M:%S GMT")
+
+        if_none_match = self.headers.get("If-None-Match")
+        if_modified_since = self.headers.get("If-Modified-Since")
+        # RFC 7232: If-None-Match takes precedence over If-Modified-Since.
+        not_modified = False
+        if if_none_match:
+            not_modified = _if_none_match_matches(if_none_match, etag)
+        elif if_modified_since:
+            not_modified = _not_modified_since(if_modified_since, updated)
+
+        if not_modified:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", _cache_control())
+            self.send_header("Last-Modified", last_modified)
+            self.end_headers()
+            return
 
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("ETag", etag)
         self.send_header("Cache-Control", _cache_control())
-        self.send_header("Last-Modified", updated.strftime("%a, %d %b %Y %H:%M:%S GMT"))
+        self.send_header("Last-Modified", last_modified)
         self.end_headers()
         self.wfile.write(body)
