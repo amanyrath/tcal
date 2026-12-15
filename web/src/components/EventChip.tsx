@@ -1,6 +1,6 @@
 import type { CalendarEvent } from "../types/events";
 import { gymColor } from "../lib/colors";
-import { eventStyle, formatTimeRange } from "../lib/eventDisplay";
+import { eventStyle, formatClockTime, formatTimeRange } from "../lib/eventDisplay";
 import { eventHeightFromDuration } from "../lib/eventTime";
 import { NowLine } from "./NowLine";
 
@@ -31,19 +31,19 @@ export function EventChip({
       <button
         type="button"
         onClick={onClick}
-        className={`group relative text-left rounded px-2 py-0.5 hover:bg-gray-200 transition-colors overflow-hidden flex items-baseline gap-1.5 bg-gray-100 text-gray-500 ${
+        className={`group relative text-left rounded px-2 py-0.5 hover:bg-gray-200 transition-colors overflow-hidden flex items-baseline gap-1.5 bg-gray-100 ${
           fullWidth ? "w-full" : "w-fit max-w-full"
         }`}
         style={{
           border: "none",
-          borderLeft: "4px solid #9ca3af",
+          borderLeft: `4px solid ${gymColor(event.gymKey)}`,
         }}
         aria-label={`Past event: ${event.title}`}
       >
-        <span className="text-[9px] italic leading-tight shrink-0 text-gray-400">
-          {formatTimeRange(event.start, event.end)}
+        <span className="text-[9px] italic leading-tight shrink-0 text-gray-700">
+          {formatClockTime(event.start)}
         </span>
-        <span className="text-[10px] font-medium leading-tight line-clamp-1 min-w-0">
+        <span className="text-[10px] font-semibold leading-tight line-clamp-1 min-w-0 text-gray-800">
           {event.title}
         </span>
       </button>
