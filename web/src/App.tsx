@@ -91,10 +91,6 @@ function App() {
     setSelectedDay(localDateString(new Date()));
   }, [actions]);
 
-  const handleClearCategories = useCallback(() => {
-    update({ offGroups: [], hiddenGroups: [] });
-  }, [update]);
-
   return (
     <div className="h-screen flex flex-col bg-gray-50 overflow-hidden sm:p-8">
       {error && <ErrorBanner message={error} onRetry={retry} />}
@@ -120,7 +116,7 @@ function App() {
             offGroups={state.offGroups}
             hiddenGroups={state.hiddenGroups}
             onToggleGroup={actions.toggleGroup}
-            onSelectAll={handleClearCategories}
+            onSelectAll={actions.resetCategoryFilters}
           />
         </div>
 
@@ -192,6 +188,7 @@ function App() {
                     onToggleSection={actions.toggleSection}
                     onSetTimeFilter={actions.setTimeFilter}
                     onToggleHideFull={actions.toggleHideFull}
+                    onResetCategoryFilters={actions.resetCategoryFilters}
                     onClose={actions.toggleFilterPanel}
                   />
                 </div>
