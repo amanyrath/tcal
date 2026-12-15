@@ -279,7 +279,7 @@ function CategoryGroupSection({
         </button>
         <button
           type="button"
-          className="text-xs text-gray-500 hover:text-gray-700 shrink-0 opacity-0 group-hover/card:opacity-100 transition-opacity"
+          className="text-xs text-gray-500 hover:text-gray-700 shrink-0 px-1.5 py-1 min-h-8 opacity-100 sm:opacity-0 sm:group-hover/card:opacity-100 transition-opacity"
           onClick={onHide}
         >
           Hide
@@ -351,7 +351,7 @@ function SubgroupSection({
       <ul className="space-y-0.5">
         {subgroup.types.map((type) => (
           <li key={`${subgroup.id}-${type.displayName}`}>
-            <label className="flex items-center gap-2 py-0.5 cursor-pointer">
+            <label className="flex items-center gap-2 py-1.5 sm:py-0.5 cursor-pointer min-h-9 sm:min-h-0">
               <input
                 type="checkbox"
                 checked={enabledTypes.has(type.displayName)}
