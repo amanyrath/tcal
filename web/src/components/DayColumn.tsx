@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { CalendarEvent } from "../types/events";
 import { MAX_VISIBLE_EVENTS } from "../lib/dayOverflow";
+import { formatClockTime } from "../lib/eventDisplay";
 import {
   eventProgressThrough,
   formatPacificClock,
@@ -10,6 +11,10 @@ import {
 } from "../lib/pacificTime";
 import { EventChip } from "./EventChip";
 import { NowLine } from "./NowLine";
+
+/** Fixed-width gutter for Google Day–style start-time labels in list layout. */
+const LIST_TIME_RAIL_CLASS =
+  "w-[3.25rem] shrink-0 text-right text-[10px] leading-tight text-gray-500 tabular-nums";
 
 interface DayColumnProps {
   events: CalendarEvent[];
@@ -129,24 +134,39 @@ export function DayColumn({
     );
   };
 
+  const renderListRow = (event: CalendarEvent, past = false) => (
+    <li key={event.id} className="flex items-start gap-2">
+      <span
+        className={`${LIST_TIME_RAIL_CLASS} ${past ? "pt-0.5" : "pt-1.5"}`}
+        aria-hidden="true"
+      >
+        {formatClockTime(event.start)}
+      </span>
+      <div className="min-w-0 flex-1">{renderChip(event, past)}</div>
+    </li>
+  );
+
+  const listRailPad = (child: ReactNode) => (
+    <div className="flex items-center gap-2">
+      <span className={`${LIST_TIME_RAIL_CLASS} invisible`} aria-hidden="true">
+        12:00pm
+      </span>
+      <div className="min-w-0 flex-1">{child}</div>
+    </div>
+  );
+
   if (layout === "list") {
     return (
       <>
         <ul className="space-y-1">
-          {pastEvents.map((event) => (
-            <li key={event.id}>{renderChip(event, true)}</li>
-          ))}
+          {pastEvents.map((event) => renderListRow(event, true))}
         </ul>
-        {showStandaloneNowLine ? <NowLine label={nowLabel} /> : null}
+        {showStandaloneNowLine ? listRailPad(<NowLine label={nowLabel} />) : null}
         <ul className="space-y-1">
-          {currentEvents.map((event) => (
-            <li key={event.id}>{renderChip(event)}</li>
-          ))}
-          {visibleUpcoming.map((event) => (
-            <li key={event.id}>{renderChip(event)}</li>
-          ))}
+          {currentEvents.map((event) => renderListRow(event))}
+          {visibleUpcoming.map((event) => renderListRow(event))}
         </ul>
-        {overflowButton}
+        {overflowButton ? listRailPad(overflowButton) : null}
       </>
     );
   }
