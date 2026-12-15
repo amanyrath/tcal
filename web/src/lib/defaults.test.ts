@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultState, syncEnabledTypesWithCatalog } from "./defaults";
+import {
+  categoryFilterDefaults,
+  createDefaultState,
+  syncEnabledTypesWithCatalog,
+} from "./defaults";
 import type { EventsResponse } from "../types/events";
+import { defaultTimeFilter } from "./timeFilter";
 
 const sampleData: EventsResponse = {
   updatedAt: "2026-07-08T12:00:00Z",
@@ -40,6 +45,40 @@ describe("createDefaultState", () => {
   it("starts with the home gym selected", () => {
     const state = createDefaultState(sampleData);
     expect(state.activeGyms).toEqual(["pacific-pipe"]);
+  });
+});
+
+describe("categoryFilterDefaults", () => {
+  it("enables all catalog types and clears off/hidden groups", () => {
+    const defaults = categoryFilterDefaults(sampleData.categoryGroups);
+    expect(defaults.enabledTypes).toEqual({
+      "yoga-classes": ["Yoga for Climbers", "Vinyasa"],
+      "fitness-classes": ["HIIT Mixtapes"],
+      "gym-events": ["Speed Wall Hours"],
+    });
+    expect(defaults.hiddenGroups).toEqual([]);
+    expect(defaults.offGroups).toEqual([]);
+  });
+
+  it("does not touch unrelated app state fields when spread", () => {
+    const base = createDefaultState(sampleData);
+    const next = {
+      ...base,
+      hideFull: true,
+      timeFilter: { ...defaultTimeFilter(), customStart: "08:00", customEnd: "12:00" },
+      activeGyms: ["mission-cliffs", "dogpatch"],
+      enabledTypes: { "yoga-classes": ["Vinyasa"] },
+      hiddenGroups: ["gym-events"],
+      offGroups: ["fitness-classes"],
+      ...categoryFilterDefaults(sampleData.categoryGroups),
+    };
+
+    expect(next.hideFull).toBe(true);
+    expect(next.timeFilter.customStart).toBe("08:00");
+    expect(next.activeGyms).toEqual(["mission-cliffs", "dogpatch"]);
+    expect(next.offGroups).toEqual([]);
+    expect(next.hiddenGroups).toEqual([]);
+    expect(next.enabledTypes["yoga-classes"]).toEqual(["Yoga for Climbers", "Vinyasa"]);
   });
 });
 
