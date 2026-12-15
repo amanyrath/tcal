@@ -62,6 +62,11 @@ export function EventChip({
     );
   }
 
+  const mutedStyle = {
+    color: style.muted,
+    opacity: usesApiColors ? 0.85 : 1,
+  } as const;
+
   return (
     <button
       type="button"
@@ -93,28 +98,55 @@ export function EventChip({
       >
         {event.gymName}
       </div>
-      <div
-        className="text-[10px] italic leading-snug shrink-0"
-        style={{ color: style.muted, opacity: usesApiColors ? 0.85 : 1 }}
-      >
-        {formatTimeRange(event.start, event.end)}
-      </div>
-      <div className="text-xs font-semibold leading-snug line-clamp-2 pr-1">{event.title}</div>
-      {showDetails && event.instructor && (
-        <div
-          className="text-[10px] leading-snug line-clamp-1 pr-1"
-          style={{ opacity: usesApiColors ? 0.85 : 0.9 }}
-        >
-          {event.instructor}
-        </div>
-      )}
-      {showDetails && event.capacity && (
-        <div
-          className="text-[10px] leading-snug italic font-medium line-clamp-1"
-          style={{ color: style.muted, opacity: usesApiColors ? 0.85 : 1 }}
-        >
-          {event.capacity}
-        </div>
+      {uniformHeight ? (
+        <>
+          <div className="relative z-[1] flex items-baseline justify-between gap-2">
+            <div className="text-[10px] italic leading-snug shrink-0" style={mutedStyle}>
+              {formatTimeRange(event.start, event.end)}
+            </div>
+            {event.capacity ? (
+              <div
+                className="text-[10px] leading-snug italic font-medium line-clamp-1 text-right shrink-0 max-w-[45%]"
+                style={mutedStyle}
+              >
+                {event.capacity}
+              </div>
+            ) : null}
+          </div>
+          <div className="relative z-[1] flex items-baseline justify-between gap-2 min-w-0">
+            <div className="text-xs font-semibold leading-snug line-clamp-2 min-w-0 flex-1">
+              {event.title}
+            </div>
+            {event.instructor ? (
+              <div
+                className="text-[10px] leading-snug line-clamp-1 text-right shrink-0 max-w-[40%]"
+                style={{ opacity: usesApiColors ? 0.85 : 0.9 }}
+              >
+                {event.instructor}
+              </div>
+            ) : null}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="text-[10px] italic leading-snug shrink-0" style={mutedStyle}>
+            {formatTimeRange(event.start, event.end)}
+          </div>
+          <div className="text-xs font-semibold leading-snug line-clamp-2 pr-1">{event.title}</div>
+          {showDetails && event.instructor && (
+            <div
+              className="text-[10px] leading-snug line-clamp-1 pr-1"
+              style={{ opacity: usesApiColors ? 0.85 : 0.9 }}
+            >
+              {event.instructor}
+            </div>
+          )}
+          {showDetails && event.capacity && (
+            <div className="text-[10px] leading-snug italic font-medium line-clamp-1" style={mutedStyle}>
+              {event.capacity}
+            </div>
+          )}
+        </>
       )}
     </button>
   );
