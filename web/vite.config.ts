@@ -12,11 +12,12 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:3000",
+        // Local preview without vercel dev: proxy to production API.
+        target: process.env.VITE_API_PROXY ?? "https://touchstonecal.vercel.app",
         changeOrigin: true,
       },
       "/calendar.ics": {
-        target: "http://127.0.0.1:3000",
+        target: process.env.VITE_API_PROXY ?? "https://touchstonecal.vercel.app",
         changeOrigin: true,
       },
     },
