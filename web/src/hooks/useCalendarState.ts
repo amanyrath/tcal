@@ -15,6 +15,8 @@ import { applySearchParams, stateToSearchParams } from "../lib/urlState";
 
 export function useCalendarState(data: EventsResponse | null) {
   const initializedRef = useRef(false);
+  const previousCatalogRef = useRef<ReturnType<typeof buildCatalogFromEvents> | null>(null);
+  const suppressedTypesRef = useRef<Record<string, string[]>>({});
   const [state, setState] = useState<AppState>(() => {
     const stored = loadState();
     if (stored) return applySearchParams(stored, window.location.search);
@@ -76,21 +78,28 @@ export function useCalendarState(data: EventsResponse | null) {
     const stored = loadState();
     if (!stored && !initializedRef.current) {
       initializedRef.current = true;
+      previousCatalogRef.current = gymScopedCatalog;
+      suppressedTypesRef.current = {};
       setState(createDefaultState(data, gymScopedCatalog));
       return;
     }
 
+    const previousCatalog = previousCatalogRef.current;
     setState((prev) => {
-      const enabledTypes = syncEnabledTypesWithCatalog(
+      const { enabledTypes, suppressedTypes } = syncEnabledTypesWithCatalog(
         prev.enabledTypes,
         gymScopedCatalog,
         prev.hiddenGroups,
         prev.offGroups,
+        previousCatalog,
+        suppressedTypesRef.current,
       );
+      suppressedTypesRef.current = suppressedTypes;
       // Keep offGroups for groups temporarily absent from the gym-scoped
       // catalog so turning a gym back on restores the same group toggles.
       return { ...prev, enabledTypes };
     });
+    previousCatalogRef.current = gymScopedCatalog;
   }, [data, gymScopedCatalog]);
 
   useEffect(() => {
@@ -174,8 +183,23 @@ export function useCalendarState(data: EventsResponse | null) {
   const toggleType = useCallback((groupId: string, displayName: string, enabled: boolean) => {
     setState((prev) => {
       const current = new Set(prev.enabledTypes[groupId] ?? []);
-      if (enabled) current.add(displayName);
-      else current.delete(displayName);
+      const suppressed = new Set(suppressedTypesRef.current[groupId] ?? []);
+      if (enabled) {
+        current.add(displayName);
+        suppressed.delete(displayName);
+      } else {
+        current.delete(displayName);
+        suppressed.add(displayName);
+      }
+      if (suppressed.size > 0) {
+        suppressedTypesRef.current = {
+          ...suppressedTypesRef.current,
+          [groupId]: Array.from(suppressed),
+        };
+      } else {
+        const { [groupId]: _removed, ...rest } = suppressedTypesRef.current;
+        suppressedTypesRef.current = rest;
+      }
       return {
         ...prev,
         enabledTypes: { ...prev.enabledTypes, [groupId]: Array.from(current) },
@@ -184,21 +208,37 @@ export function useCalendarState(data: EventsResponse | null) {
     });
   }, []);
 
-  const setGroupTypes = useCallback((groupId: string, displayNames: string[]) => {
-    setState((prev) => {
-      const offGroups = new Set(prev.offGroups);
-      if (displayNames.length > 0) {
-        offGroups.delete(groupId);
-      } else {
-        offGroups.add(groupId);
-      }
-      return {
-        ...prev,
-        enabledTypes: { ...prev.enabledTypes, [groupId]: displayNames },
-        offGroups: Array.from(offGroups),
-      };
-    });
-  }, []);
+  const setGroupTypes = useCallback(
+    (groupId: string, displayNames: string[]) => {
+      setState((prev) => {
+        const offGroups = new Set(prev.offGroups);
+        if (displayNames.length > 0) {
+          offGroups.delete(groupId);
+        } else {
+          offGroups.add(groupId);
+        }
+        const catalogGroup = gymScopedCatalog.find((group) => group.id === groupId);
+        const catalogNames = catalogGroup?.types.map((type) => type.displayName) ?? [];
+        const selected = new Set(displayNames);
+        const suppressed = catalogNames.filter((name) => !selected.has(name));
+        if (suppressed.length > 0) {
+          suppressedTypesRef.current = {
+            ...suppressedTypesRef.current,
+            [groupId]: suppressed,
+          };
+        } else {
+          const { [groupId]: _removed, ...rest } = suppressedTypesRef.current;
+          suppressedTypesRef.current = rest;
+        }
+        return {
+          ...prev,
+          enabledTypes: { ...prev.enabledTypes, [groupId]: displayNames },
+          offGroups: Array.from(offGroups),
+        };
+      });
+    },
+    [gymScopedCatalog],
+  );
 
   const toggleHideFull = useCallback(() => {
     update((prev) => ({ ...prev, hideFull: !prev.hideFull }));
@@ -212,6 +252,7 @@ export function useCalendarState(data: EventsResponse | null) {
   }, [update]);
 
   const resetCategoryFilters = useCallback(() => {
+    suppressedTypesRef.current = {};
     setState((prev) => ({
       ...prev,
       ...categoryFilterDefaults(gymScopedCatalog),
@@ -219,6 +260,7 @@ export function useCalendarState(data: EventsResponse | null) {
   }, [gymScopedCatalog]);
 
   const resetFilters = useCallback(() => {
+    suppressedTypesRef.current = {};
     setState((prev) => ({
       ...prev,
       ...filterDefaults(gymScopedCatalog),
