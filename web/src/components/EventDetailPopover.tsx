@@ -36,7 +36,7 @@ export function EventDetailPopover({ event, onClose }: EventDetailPopoverProps) 
                   href={titleUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-gray-900 underline decoration-gray-300 underline-offset-2 hover:decoration-gray-600"
+                  className="text-blue-600 underline underline-offset-2 hover:text-blue-800"
                 >
                   {event.title}
                 </a>
