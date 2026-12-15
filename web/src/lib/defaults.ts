@@ -18,6 +18,17 @@ export function buildEnabledTypes(catalog: CategoryGroup[]): Record<string, stri
   return enabledTypes;
 }
 
+/** Default class-category + hidden filter state for the current gym-scoped catalog. */
+export function categoryFilterDefaults(
+  catalog: CategoryGroup[],
+): Pick<AppState, "enabledTypes" | "hiddenGroups" | "offGroups"> {
+  return {
+    enabledTypes: buildEnabledTypes(catalog),
+    hiddenGroups: [...DEFAULT_HIDDEN_GROUPS],
+    offGroups: [],
+  };
+}
+
 export function syncEnabledTypes(
   current: Record<string, string[]>,
   catalog: CategoryGroup[],
