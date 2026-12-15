@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { CategoryGroup } from "../types/events";
-import type { AppState, TimeFilter, TimeFilterPreset } from "../types/state";
+import type { AppState, TimeFilter } from "../types/state";
 import { mergeSubgroups, hasSubgroupStructure } from "../lib/categories";
 import { VISIBLE_GROUP_IDS } from "../lib/groupIds";
 import { gymsGroupedByRegion } from "../lib/gyms";
+import {
+  TIME_SLIDER_MAX,
+  TIME_SLIDER_MIN,
+  formatHourLabel,
+  hourToHHMM,
+  timeFilterHours,
+} from "../lib/timeFilter";
 
 interface FilterPanelProps {
   state: AppState;
@@ -347,51 +354,6 @@ function SubgroupSection({
   );
 }
 
-const TIME_PRESETS: { id: TimeFilterPreset; label: string; sublabel: string }[] = [
-  { id: "all", label: "All times", sublabel: "" },
-  { id: "morning", label: "Morning", sublabel: "before 10 am" },
-  { id: "midday", label: "Midday", sublabel: "10 am - 3 pm" },
-  { id: "evening", label: "Evening", sublabel: "after 3 pm" },
-  { id: "custom", label: "Custom", sublabel: "" },
-];
-
-function formatHour(h: number): string {
-  if (h === 0) return "12 am";
-  if (h < 12) return `${h} am`;
-  if (h === 12) return "12 pm";
-  return `${h - 12} pm`;
-}
-
-function HourSelect({
-  value,
-  onChange,
-  min,
-  max,
-}: {
-  value: string;
-  onChange: (hhmm: string) => void;
-  min?: number;
-  max?: number;
-}) {
-  const currentHour = parseInt(value.split(":")[0], 10);
-  const hours = Array.from({ length: 24 }, (_, i) => i).filter(
-    (h) => (min === undefined || h >= min) && (max === undefined || h <= max),
-  );
-  return (
-    <select
-      className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-white"
-      value={currentHour}
-      onChange={(e) => onChange(`${e.target.value.padStart(2, "0")}:00`)}
-    >
-      {hours.map((h) => (
-        <option key={h} value={h}>
-          {formatHour(h)}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 function TimeFilterSection({
   timeFilter,
   onSetTimeFilter,
@@ -399,42 +361,74 @@ function TimeFilterSection({
   timeFilter: TimeFilter;
   onSetTimeFilter: (patch: Partial<TimeFilter>) => void;
 }) {
-  const startHour = parseInt(timeFilter.customStart.split(":")[0], 10);
-  const endHour = parseInt(timeFilter.customEnd.split(":")[0], 10);
+  const { startHour, endHour } = timeFilterHours(timeFilter);
+  const span = TIME_SLIDER_MAX - TIME_SLIDER_MIN;
+  const startPct = ((startHour - TIME_SLIDER_MIN) / span) * 100;
+  const endPct = ((endHour - TIME_SLIDER_MIN) / span) * 100;
+
+  const setStart = (hour: number) => {
+    const next = Math.min(hour, endHour - 1);
+    onSetTimeFilter({
+      preset: "custom",
+      customStart: hourToHHMM(Math.max(TIME_SLIDER_MIN, next)),
+      customEnd: hourToHHMM(endHour),
+    });
+  };
+
+  const setEnd = (hour: number) => {
+    const next = Math.max(hour, startHour + 1);
+    onSetTimeFilter({
+      preset: "custom",
+      customStart: hourToHHMM(startHour),
+      customEnd: hourToHHMM(Math.min(TIME_SLIDER_MAX, next)),
+    });
+  };
 
   return (
-    <div className="space-y-1">
-      {TIME_PRESETS.map(({ id, label, sublabel }) => (
-        <label key={id} className="flex items-center gap-2 px-1 py-0.5 cursor-pointer hover:bg-gray-50 rounded">
-          <input
-            type="radio"
-            name="time-filter"
-            checked={timeFilter.preset === id}
-            onChange={() => onSetTimeFilter({ preset: id })}
-          />
-          <span className="flex-1">
-            {label}
-            {sublabel && <span className="ml-1 text-gray-400 text-xs">{sublabel}</span>}
-          </span>
-        </label>
-      ))}
-      {timeFilter.preset === "custom" && (
-        <div className="flex items-center gap-2 px-1 py-1 pl-5">
-          <HourSelect
-            value={timeFilter.customStart}
-            onChange={(v) => onSetTimeFilter({ customStart: v, customEnd: timeFilter.customEnd })}
-            min={0}
-            max={endHour - 1}
-          />
-          <span className="text-xs text-gray-400">to</span>
-          <HourSelect
-            value={timeFilter.customEnd}
-            onChange={(v) => onSetTimeFilter({ customEnd: v })}
-            min={startHour + 1}
-            max={23}
-          />
-        </div>
-      )}
+    <div className="px-1 py-1 space-y-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-xs font-medium text-gray-700">
+          {formatHourLabel(startHour)} – {formatHourLabel(endHour)}
+        </span>
+        {startHour === TIME_SLIDER_MIN && endHour === TIME_SLIDER_MAX ? (
+          <span className="text-[10px] text-gray-400">all day</span>
+        ) : null}
+      </div>
+
+      <div className="relative h-7">
+        <div className="absolute left-0 right-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gray-200" />
+        <div
+          className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gray-700"
+          style={{ left: `${startPct}%`, right: `${100 - endPct}%` }}
+        />
+        <input
+          type="range"
+          min={TIME_SLIDER_MIN}
+          max={TIME_SLIDER_MAX}
+          step={1}
+          value={startHour}
+          aria-label="Earliest class start"
+          className="time-range-thumb absolute inset-0 w-full appearance-none bg-transparent"
+          style={{ zIndex: startHour > endHour - 2 ? 5 : 3 }}
+          onChange={(e) => setStart(Number(e.target.value))}
+        />
+        <input
+          type="range"
+          min={TIME_SLIDER_MIN}
+          max={TIME_SLIDER_MAX}
+          step={1}
+          value={endHour}
+          aria-label="Latest class start"
+          className="time-range-thumb absolute inset-0 w-full appearance-none bg-transparent"
+          style={{ zIndex: 4 }}
+          onChange={(e) => setEnd(Number(e.target.value))}
+        />
+      </div>
+
+      <div className="flex justify-between text-[10px] text-gray-400">
+        <span>{formatHourLabel(TIME_SLIDER_MIN)}</span>
+        <span>{formatHourLabel(TIME_SLIDER_MAX)}</span>
+      </div>
     </div>
   );
 }

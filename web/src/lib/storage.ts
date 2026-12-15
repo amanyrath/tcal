@@ -4,6 +4,7 @@ import { createDefaultState } from "./defaults";
 import { startOfWeek } from "./dates";
 import { normalizeGroupId } from "./groupIds";
 import { HOME_GYM, normalizeGymOrder } from "./gyms";
+import { migrateTimeFilter } from "./timeFilter";
 
 type PersistedState = Omit<AppState, "weekStart">;
 
@@ -33,6 +34,7 @@ function migratePersistedState(parsed: Partial<PersistedState>): Partial<Persist
     enabledTypes: parsed.enabledTypes
       ? migrateEnabledTypes(parsed.enabledTypes)
       : parsed.enabledTypes,
+    timeFilter: migrateTimeFilter(parsed.timeFilter),
   };
 }
 

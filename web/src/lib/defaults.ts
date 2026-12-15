@@ -2,6 +2,7 @@ import type { CategoryGroup, EventsResponse } from "../types/events";
 import type { AppState } from "../types/state";
 import { startOfWeek } from "./dates";
 import { HOME_GYM, DEFAULT_GYM_ORDER } from "./gyms";
+import { defaultTimeFilter } from "./timeFilter";
 
 export const DEFAULT_HIDDEN_GROUPS: string[] = [];
 
@@ -78,11 +79,7 @@ export function createDefaultState(data?: EventsResponse, catalog?: CategoryGrou
     hiddenGroups: [...DEFAULT_HIDDEN_GROUPS],
     offGroups: [],
     hideFull: false,
-    timeFilter: {
-      preset: "all" as const,
-      customStart: "06:00",
-      customEnd: "21:00",
-    },
+    timeFilter: defaultTimeFilter(),
     collapsedSections: {
       gyms: false,
       time: false,

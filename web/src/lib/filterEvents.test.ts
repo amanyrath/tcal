@@ -78,4 +78,18 @@ describe("filterEvents", () => {
     const events = [sampleEvent()];
     expect(filterEvents(events, state)).toHaveLength(0);
   });
+
+  it("filters by the time slider range", () => {
+    const state = createDefaultState();
+    state.activeGyms = ["pacific-pipe"];
+    state.enabledTypes = {};
+    state.timeFilter = { preset: "custom", customStart: "09:00", customEnd: "12:00" };
+    const events = [
+      sampleEvent({ id: "1", start: "2026-12-15 08:00:00", end: "2026-12-15 09:00:00" }),
+      sampleEvent({ id: "2", start: "2026-12-15 10:00:00", end: "2026-12-15 11:00:00" }),
+      sampleEvent({ id: "3", start: "2026-12-15 18:00:00", end: "2026-12-15 19:00:00" }),
+    ];
+    const filtered = filterEvents(events, state);
+    expect(filtered.map((event) => event.id)).toEqual(["2"]);
+  });
 });
